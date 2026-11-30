@@ -1012,13 +1012,13 @@ const fmtDay = iso => { const d = dObj(iso); return isJa() ? `${d.getMonth()+1}�
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 function computeRows(list){
   const rows = list.sort((a,b) => a.date.localeCompare(b.date) || toMin(a.start) - toMin(b.start));
-  const dayEnd = toMin(S.settings.dayEnd) ?? 1140, t = today(), nm = nowMin();
+  const t = today(), nm = nowMin(), endOf = {}, dayEnd = d => (endOf[d] ??= dayEndOf(d));
   rows.forEach((e,i) => {
     const next = rows[i+1], sameNext = next && next.date === e.date;
     e._auto = !e.end;
-    e._end = e.end ? toMin(e.end) : (sameNext ? toMin(next.start) : dayEnd);
+    e._end = e.end ? toMin(e.end) : (sameNext ? toMin(next.start) : dayEnd(e.date));
     // today, during the workday, the last open entry is still running: count it only up to now
-    const running = !e.end && !sameNext && e.date === t && nm < dayEnd;
+    const running = !e.end && !sameNext && e.date === t && nm < dayEnd(e.date);
     e._live = running && toMin(e.start) <= nm;
     // being worked on right now: today, and now falls between start and end (an open end runs to the next entry)
     e._now = e.date === t && toMin(e.start) <= nm && (running || nm < e._end);
@@ -1276,8 +1276,8 @@ function applyHL(){
 function dayCardHTML(){
   const day = dayRows(D), isToday = D === today();
   const work = sumH(day.filter(isWork)), brk = sumH(day.filter(e => e.category === BREAK)), lv = sumH(day.filter(e => e.category === LEAVE));
-  const sod = sodStart(D), shift = sod !== null ? sod - workStart() : 0;   // a flagged start moves the whole window
-  const nm = nowMin(), dayEnd = (toMin(S.settings.dayEnd) ?? 1140) + shift, during = isToday && nm < dayEnd;
+  const sod = sodStart(D);
+  const nm = nowMin(), dayEnd = dayEndOf(D), during = isToday && nm < dayEnd;
   // days you aren't expected to work get a label instead of hours
   const off = !work && (isDayOff(D) ? L("offDayCard", fmt(lv))
     : holidayName(D) && !day.some(isWork) ? [L("holidayWord"), holidayName(D)]
@@ -1670,11 +1670,7 @@ function renderWall(on, mins, ot){
 }
 function renderPgBar(){
   const bar = $("#pgBar"), t = today(), nm = nowMin();
-  // the workday end moves with the start: an hour earlier or later than 10:00 shifts it by that hour, unless 休み explains the change
-  let end = toMin(S.settings.dayEnd) ?? 1140;
-  const todays = S.entries.filter(e => e.date === t);
-  if (todays.length && !todays.some(e => e.category === LEAVE)) end += firstStartOf(t) - workStart();
-  end = Math.min(end, 1439);
+  const todays = S.entries.filter(e => e.date === t), end = dayEndOf(t);   // the workday end moves with when the day started
   const workday = !isRestDay(t) && (!isWeekend(t) || todays.length > 0), over = nm >= end, askPg = S.pgDone !== t;
   // the break reminder time moves with when you started: starting an hour late or early shifts it by that hour
   const lunchFrom = lunchAt() + (todays.length ? firstStartOf(t) - workStart() : 0);
@@ -1947,6 +1943,12 @@ form.start.addEventListener("input", syncSod); form.start.addEventListener("chan
 /* the day's real start: an entry flagged "start of day" (a late or early start); otherwise the day is assumed to start at the workday start */
 const sodStart = d => { const f = S.entries.filter(e => e.date === d && e.sod); return f.length ? Math.min(...f.map(e => toMin(e.start))) : null; };
 const firstStartOf = d => { const sd = sodStart(d); if (sd !== null) return sd; const r = S.entries.filter(e => e.date === d); return r.length ? Math.min(...r.map(e => toMin(e.start))) : null; };
+const dayEndOf = d => {
+  let end = workEnd();
+  const first = firstStartOf(d);
+  if (first !== null && !S.entries.some(e => e.date === d && e.category === LEAVE)) end += first - workStart();
+  return Math.min(1439, end);
+};
 const defaultStart = d => {
   const r = dayRows(d); let t = sodStart(d) ?? workStart();
   for (let i = 0; i < r.length; i++){
