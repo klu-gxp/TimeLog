@@ -39,6 +39,7 @@ Everything is stored in your browser's local storage, so it stays on this device
 
 ### Budget
 - Plan hours per category in person-months (PM). The row shows used hours, the pace to month end, and either **On track** or **Can't finish**, with the hours a day you would need.
+- **Pace and time left:** today counts as the share of a standard day already worked, not as a whole day from the first minute, so "needs X h a day" does not jump as the day goes on. A half day of Leave counts as half a workday. The "can't finish" check compares with your standard day, not a fixed 8 hours.
 - **Settings:** hours per person-month, the warning threshold, workday start, workday end, break (minutes) and the break reminder time.
 - **Standard day:** end minus start minus break (8h with 10:00, 19:00 and a 60-minute break). It drives expected hours, overtime and leave sizes.
 - **Categories:** a master list plus which categories each month uses. Drag to reorder, rename everywhere, and delete categories that are not in use.
