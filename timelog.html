@@ -1577,14 +1577,17 @@ function renderPivot(){
   const cell = (d,c) => sumH(rows.filter(e => (d==null||e.date===d) && (c==null||e.category===c)));
   const nc = c => c ? "" : " nocol";   // the "None" column is red
   const v = (n, c) => n ? `<td class="num${nc(c)}">${fmt(n)}</td>` : `<td class="num z${nc(c)}">–</td>`;
-  const work = d => r2(cell(d,null) - cell(d,BREAK) - cell(d,LEAVE));
+  const inDay = (e, d) => d == null || e.date === d;
+  const work = d => sumH(rows.filter(e => inDay(e, d) && isWork(e)));
+  const total = d => sumH(rows.filter(e => inDay(e, d) && e.category !== LEAVE));   // time off is not time worked or spent at work: left out of the total
+  const tot = d => total(d) ? fmt(total(d)) : "–";
   $("#pivot").innerHTML = `<div class="scroll"><table><thead><tr><th>${L("colDay")}</th>${cats.map(c => `<th class="num${nc(c)}"><span class="tag${c?"":" none"}" style="--c:${colorOf(c)}">${esc(c||L("colNone"))}</span></th>`).join("")}<th class="num">${L("colWork")}</th><th class="num">${L("colTotal")}</th></tr></thead>
     <tbody>${days.map(d => { const o = dObj(d), lbl = `<b>${o.getDate()}</b> ${WD_JA[o.getDay()]}${overtimeOf(d) > 0 ? ` <span class="otm" title="${esc(L("otTitle", fmt(overtimeOf(d))))}">${L("otMark")}</span>` : ""}`;
       const tc = (d === today() ? " today" : "") + (overtimeOf(d) > 0 ? " otday" : "");
-      if (isDayOff(d)) return `<tr class="restrow offrow${tc}" data-rest="${d}"><td>${lbl} <span class="restlbl">${esc(L("dayOff"))}</span></td>${cats.map(c => v(cell(d,c), c)).join("")}<td class="num">${fmt(work(d))}</td><td class="num">${fmt(cell(d,null))}</td></tr>`;
+      if (isDayOff(d)) return `<tr class="restrow offrow${tc}" data-rest="${d}"><td>${lbl} <span class="restlbl">${esc(L("dayOff"))}</span></td>${cats.map(c => v(cell(d,c), c)).join("")}<td class="num">${fmt(work(d))}</td><td class="num">${tot(d)}</td></tr>`;
       if (restDays.includes(d)) return `<tr class="restrow${tc}" data-rest="${d}"><td>${lbl} <span class="restlbl">${esc(holidayName(d))}</span></td>${cats.map(() => `<td class="num">–</td>`).join("")}<td class="num">–</td><td class="num">–</td></tr>`;
-      return `<tr class="${tc.trim()}"><td>${lbl}</td>${cats.map(c => v(cell(d,c), c)).join("")}<td class="num"><b>${fmt(work(d))}</b></td><td class="num">${fmt(cell(d,null))}</td></tr>`; }).join("")}</tbody>
-    <tfoot><tr><td>${L("colTotal")}</td>${cats.map(c => `<td class="num${nc(c)}">${fmt(cell(null,c))} ${pmOf(cell(null,c))}</td>`).join("")}<td class="num">${fmt(work(null))} ${pmOf(work(null))}</td><td class="num">${fmt(cell(null,null))} ${pmOf(cell(null,null))}</td></tr></tfoot></table></div>`;
+      return `<tr class="${tc.trim()}"><td>${lbl}</td>${cats.map(c => v(cell(d,c), c)).join("")}<td class="num"><b>${fmt(work(d))}</b></td><td class="num">${tot(d)}</td></tr>`; }).join("")}</tbody>
+    <tfoot><tr><td>${L("colTotal")}</td>${cats.map(c => `<td class="num${nc(c)}">${fmt(cell(null,c))} ${pmOf(cell(null,c))}</td>`).join("")}<td class="num">${fmt(work(null))} ${pmOf(work(null))}</td><td class="num">${fmt(total(null))} ${pmOf(total(null))}</td></tr></tfoot></table></div>`;
 }
 
 /* by ticket: for checking the hours against your ticket system. A task that is just a ticket ID counts as that ticket. */

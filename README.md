@@ -46,7 +46,7 @@ Everything is stored in your browser's local storage, so it stays on this device
 - **Closed months** are read-only.
 
 ### By month
-- Hours per day by category, with today highlighted. Days with overtime have a light red row and the same small `OT` stamp (残 in the Japanese UI) next to the weekday. Hover the stamp for the overtime hours.
+- Hours per day by category, with a Work column (breaks and leave left out) and a Total column (breaks included, leave left out, so a day off adds nothing to the total). Today is highlighted. Days with overtime have a light red row and the same small `OT` stamp (残 in the Japanese UI) next to the weekday. Hover the stamp for the overtime hours.
 - Totals show person-months in brackets beside the hours, for example `12.5 (0.08 PM)`, using your "hours per person-month" setting.
 - **Hours by ticket:** grouped by category, one row per ticket with its hours. Each category that requires a ticket # gets a red "No ticket" row for entries missing one. Use it to compare against your ticket system.
 
