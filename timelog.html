@@ -116,7 +116,10 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .leavemenu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:8;display:flex;flex-direction:column;gap:4px;background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 8px 24px -12px color-mix(in srgb,var(--ink) 45%,transparent);min-width:170px}
 .leavemenu .btn{display:flex;justify-content:space-between;gap:12px;text-align:left}
 .leavemenu small{color:var(--muted)}
-.keyhint{font-size:12px;color:var(--muted)}
+.keybar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:var(--muted);margin:0 0 12px}
+.keybar span{display:inline-flex;align-items:center;gap:6px}
+.keybar kbd{font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:var(--sheet);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;min-width:20px;text-align:center;line-height:1.55}
+@media (hover:none){.keybar{display:none}}
 .infobar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:var(--soft);border-bottom:1px solid var(--line);padding:8px 16px;font-weight:600}
 .infobar[hidden]{display:none}
 .infobar.nudge{background:color-mix(in srgb,var(--warn) 22%,var(--sheet));border-bottom-color:var(--warn);font-size:15px}
@@ -268,6 +271,9 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .tlrun.nocat{background:var(--bad-soft)}
 .tlrun.nocat .dot{background:var(--bad)}
 .tlrun.nocat b{color:var(--bad)}
+.tlgap.act{display:block;width:100%;border:0;text-align:left;font-family:inherit;cursor:pointer}
+.tlgap.act:hover{filter:brightness(.96)}
+.tlgap b{font-weight:700;text-decoration:underline}
 .tlgap{border-radius:6px;padding:6px 10px;background:var(--warn-soft);color:var(--warn);font-weight:600;font-size:14px}
 
 .mout{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
@@ -487,7 +493,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
   .srow .stime,.srow .sj{display:none}
   .yeargrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .yeartot{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .keyhint{display:none}
+  .keybar{display:none}
   .rail{position:static}
   .wrow{gap:4px}
   .wdays{gap:4px}
@@ -557,6 +563,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
   <section class="view" id="v-log">
    <div class="logwrap">
     <div class="logmain">
+    <div class="keybar" id="keybar" aria-label="Keyboard shortcuts"></div>
     <div class="week" id="week"></div>
     <div class="notes" id="notes"></div>
     <div id="days"></div>
@@ -813,20 +820,19 @@ const I18N = {
   backup: "Back up", backupTitle: "Save all months to a .json file", restore: "Restore", restoreTitle: "Load a .json backup", csvTitle: "This month as CSV, opens in Excel",
   saveWarn: "Your changes aren't being saved. Use Back up now to keep them.",
   taskPh: "What are you working on?", task: "Task", earlierTasks: "Earlier tasks",
-  date: "Date", dateTitle: "Past months close after the 7th of the next month.", from: "From", fromTitle: "Type 930 or 9:30. ↑/↓ moves 5 minutes.",
+  date: "Date", dateTitle: "Past months close after the 7th of the next month.", from: "From", fromTitle: "Type 930 or 9:30. ↑/↓ moves 5 minutes. Leave empty to use the suggested time.",
   now: "Now", nowTitle: "Set date to today and From to the current time", until: "Until", auto: "auto", untilTitle: "Optional. Empty = ends when the next entry starts.",
   category: "Category", jiraPh: "Ticket #", addEntry: "Add entry", summary: "Summary",
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. 休憩 is built in and always available.",
   newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
-  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
+  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
   prevWeek: "Previous week", nextWeek: "Next week", today: "Today",
   hoursN: n => `${n} hours`, dayOffLower: "day off", nothingLogged: "nothing logged", dayOff: "Day off",
   leaveAria: d => `Add a day off (休み) to ${d}`, full: "Full day", am: "Morning", pm: "Afternoon",
   leaveTask: { full: "full day", am: "morning", pm: "afternoon" },
-  keyhint: "← → day · Shift+← → week · T today · N new entry",
   budLeft: (l, b) => `${l}h left of ${b}h`, budOver: (o, b) => `${o}h over of ${b}h`,
   nextDayOff: "Next day off", nextRun: n => n <= 4 ? `Next ${n}-day weekend` : "Next long break", youreOn: n => n <= 4 ? `You're on a ${n}-day weekend` : "On a long break", runDays: n => `${n} days off`, dayN: (p, n) => `Day ${p} of ${n}`,
   todayX: "Today!", tomorrowX: "Tomorrow!", daysU: "days",
@@ -904,20 +910,19 @@ const I18N = {
   backup: "バックアップ", backupTitle: "全期間を .json ファイルに保存", restore: "復元", restoreTitle: ".json のバックアップを読み込む", csvTitle: "今月を CSV で書き出し（Excel で開けます）",
   saveWarn: "変更が保存されていません。今すぐバックアップしてください。",
   taskPh: "何をしていますか？", task: "タスク", earlierTasks: "過去のタスク",
-  date: "日付", dateTitle: "過去の月は翌月7日を過ぎると締め切られます。", from: "開始", fromTitle: "930 や 9:30 と入力。↑/↓ で5分ずつ変更。",
+  date: "日付", dateTitle: "過去の月は翌月7日を過ぎると締め切られます。", from: "開始", fromTitle: "930 や 9:30 と入力。↑/↓ で5分ずつ変更。 空欄なら候補の時刻を使います。",
   now: "今", nowTitle: "日付を今日、開始を現在時刻にする", until: "終了", auto: "自動", untilTitle: "任意。空欄なら次の記録の開始時刻で終了。",
   category: "カテゴリ", jiraPh: "チケット番号", addEntry: "追加", summary: "サマリー",
   budgetLead: "今月使うカテゴリと予算。", allCats: "すべてのカテゴリ",
   allCatsHint: "マスター一覧。ここで名前を変えると全ての月に反映されます。休憩は組み込みで常に使えます。",
   newCat: "新しいカテゴリ", newCatName: "新しいカテゴリ名", add: "追加", settings: "設定", settingsHint: "予算の計算と、終了時刻のない記録に使います。",
-  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
+  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", tlFill: "記録する", trimBtn: "次の開始時刻に合わせる", tTrimmed: n => `${n}件の重なりを調整しました`, keyDay: "日", keyWeek: "週", keyToday: "今日", keyNew: "新規", keyBreak: "休憩", keySearch: "検索", tOnBreak: "すでに休憩中です。", tBreakStarted: t => `${t}から休憩を開始しました`, sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
   dayTitle: "日別の時間", dayLead: "タイムシートとの照合にご利用ください。", taskTitle: "チケット別の時間", taskLead: "チケット管理システムと照合してください。",
   jiraHint: "チケット管理システムと照合してください。",
   prevWeek: "前の週", nextWeek: "次の週", today: "今日",
   hoursN: n => `${n}時間`, dayOffLower: "休み", nothingLogged: "記録なし", dayOff: "休み",
   leaveAria: d => `${d}に休みを追加`, full: "全日", am: "午前", pm: "午後",
   leaveTask: { full: "全日", am: "午前", pm: "午後" },
-  keyhint: "← → 日 · Shift+← → 週 · T 今日 · N 新規入力",
   budLeft: (l, b) => `残り ${l}h / ${b}h`, budOver: (o, b) => `${o}h 超過 / ${b}h`,
   nextDayOff: "次の休み", nextRun: n => n <= 4 ? `次の${n}連休` : "次の大型連休", youreOn: n => n <= 4 ? `${n}連休中` : "大型連休中", runDays: n => `${n}連休`, dayN: (p, n) => `${p}日目`,
   todayX: "今日！", tomorrowX: "明日！", daysU: "日",
@@ -1141,8 +1146,7 @@ function renderWeek(){
   $("#week").innerHTML = `<div class="wrow"><button class="wnav" data-week="-7" aria-label="${L("prevWeek")}">‹</button><div class="wdays" style="--n:${days.length}">${chips}</div><button class="wnav" data-week="7" aria-label="${L("nextWeek")}">›</button></div>
     <div class="wtoday"><button class="btn quiet todaybtn" data-day="${today()}" data-key="today" ${onToday ? "disabled" : ""}>${L("today")}</button>
       ${isClosed(M) || isRestDay(D) ? "" : `<details class="leave"><summary class="btn quiet" data-key="leave">${LEAVE}</summary><div class="leavemenu" role="group" aria-label="${L("leaveAria", fmtDay(D))}">
-        <button class="btn quiet" data-leave="full">${L("full")} <small>${fmt(dayH())}h</small></button><button class="btn quiet" data-leave="am">${L("am")} <small>${fmt(dayH() / 2)}h</small></button><button class="btn quiet" data-leave="pm">${L("pm")} <small>${fmt(dayH() / 2)}h</small></button></div></details>`}
-      <span class="keyhint">${L("keyhint")}</span></div>`;
+        <button class="btn quiet" data-leave="full">${L("full")} <small>${fmt(dayH())}h</small></button><button class="btn quiet" data-leave="am">${L("am")} <small>${fmt(dayH() / 2)}h</small></button><button class="btn quiet" data-leave="pm">${L("pm")} <small>${fmt(dayH() / 2)}h</small></button></div></details>`}</div>`;
 }
 
 /* Day notes: one free-text note per day, saved as you type (no re-render, so typing isn't interrupted). */
@@ -1284,7 +1288,7 @@ function dayCardHTML(){
     const live = day.find(e => e._live), lastEnd = day.length ? Math.max(...day.map(e => e._end)) : null;
     if (live) status = `<button class="tlrun${live.category ? "" : " nocat"}" data-jump="${live.id}" data-field="${live.category ? "task" : "category"}">
       <span class="dot"></span><span>${L("tlRunning", live.start, fmtDur(nm - toMin(live.start)))}</span>${live.category ? `<span class="tag" style="--c:${colorOf(live.category)}">${esc(live.category)}</span>` : `<b>${L("tlNoCat")}</b>`}</button>`;
-    else if (during && nm >= from && !isRestDay(D)) status = day.length && lastEnd < nm ? `<div class="tlgap">${L("tlGap", minToT(lastEnd))}</div>` : !day.length ? `<div class="tlgap">${L("tlNone")}</div>` : "";
+    else if (during && nm >= from && !isRestDay(D)) status = day.length && lastEnd < nm ? `<button class="tlgap act" data-fillgap="${lastEnd}">${L("tlGap", minToT(lastEnd))} · <b>${L("tlFill")}</b></button>` : !day.length ? `<div class="tlgap">${L("tlNone")}</div>` : "";
   }
   // no summary line for break or leave (they are in the category list); a holiday or weekend shows its name. Overtime is a stamp.
   const ot = overtimeOf(D);
@@ -1349,7 +1353,12 @@ function renderRail(){
     ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + countdown + notesCard() + todoCard(); applyHL();   // countdown, the day's notes, then the to-do list at the very bottom
 }
 
+function renderKeyBar(){
+  const keys = (a, w) => `<span>${a.map(k => `<kbd>${k}</kbd>`).join("")} ${L(w)}</span>`;
+  $("#keybar").innerHTML = keys(["←", "→"], "keyDay") + keys(["⇧", "←", "→"], "keyWeek") + keys(["T"], "keyToday") + keys(["N"], "keyNew") + keys(["B"], "keyBreak") + keys(["/"], "keySearch");
+}
 function renderLog(){
+  renderKeyBar();
   if (!D || D.slice(0,7) !== M) D = pickDay(M);
   if (D !== lastD){ lastD = D; if (!isClosed(M)){ form.date.value = D; setStart(D); } }   // the add form follows the selected day
   renderWeek(); renderRail(); syncSod();
@@ -1362,11 +1371,11 @@ function renderLog(){
   const notes = [];
   if (miss) notes.push([L("miss", miss), rows.filter(e => needsJira(e.category) && !e.jira), "jira"]);
   if (neg) notes.push([L("neg", neg), rows.filter(e => e._min < 0), "end"]);
-  if (ovl) notes.push([L("ovl", ovl), rows.filter(e => e._ovl), "end"]);
+  if (ovl) notes.push([L("ovl", ovl), rows.filter(e => e._ovl), "end", isClosed(M) ? "" : `<button class="btn quiet" data-fixovl>${L("trimBtn")}</button>`]);
   const gaps = missingDays(M);
   $("#notes").innerHTML = (gaps.length ? `<div class="note gaps"><span>${L("gaps", gaps.length)}</span>${gaps.map(d => `<button class="gapday" data-day="${d}">${dayChip(d)}</button>`).join("")}</div>` : "") +
-    notes.map(([text, list, field]) => `<div class="note gaps"><span>${esc(text)}</span>${list.map(e =>
-      `<button class="gapday" data-jump="${e.id}" data-field="${field}">${dayChip(e.date)} ${e.start}</button>`).join("")}</div>`).join("");
+    notes.map(([text, list, field, extra]) => `<div class="note gaps"><span>${esc(text)}</span>${list.map(e =>
+      `<button class="gapday" data-jump="${e.id}" data-field="${field}">${dayChip(e.date)} ${e.start}</button>`).join("")}${extra || ""}</div>`).join("");
   // A closed month shows a notice where the add form normally is.
   const closed = isClosed(M), open = earliestOpen().slice(0,7);
   const rest = !closed && isRestDay(D);
@@ -1400,7 +1409,7 @@ function renderLog(){
     const ribbon = list.map(e => `<i class="${e.category===BREAK?"brk":""}" style="--c:${colorOf(e.category)};flex:${Math.max(0,e._min)/span}" title="${esc(e.category||L("noCategory"))} ${e.start}–${minToT(e._end)}"></i>`).join("");
     html += `<section class="day" data-date="${d}">
       <div class="dayhead"><span class="dnum">${dt.getDate()}</span><span class="dmeta"><b>${WD_JA[dt.getDay()]}</b> ${isJa() ? (d===today() ? "今日" : "") : WD_EN[dt.getDay()] + (d===today() ? ", today" : "")}</span>
-        ${ro || !list.length ? "" : (() => { const f = list.find(x => x.sod); return `<button class="sodbtn${f ? " on" : ""}" data-sod="${(f || list[0]).id}" aria-pressed="${!!f}" title="${esc(L("sodTitle"))}">⚑ ${f ? L("sodOn", f.start) : L("sodOff", list[0].start)}</button>`; })()}
+        ${ro || !list.length || (!list.some(x => x.sod) && toMin(list[0].start) === workStart()) ? "" : (() => { const f = list.find(x => x.sod); return `<button class="sodbtn${f ? " on" : ""}" data-sod="${(f || list[0]).id}" aria-pressed="${!!f}" title="${esc(L("sodTitle"))}">⚑ ${f ? L("sodOn", f.start) : L("sodOff", list[0].start)}</button>`; })()}
         <span class="hrs">${fmt(work)}h <small>${L("work", brk && fmt(brk), lv && fmt(lv))}</small></span></div>
       <div class="ribbon">${ribbon}</div>
       <div class="sheet">${list.map(e => {
@@ -1795,7 +1804,7 @@ document.addEventListener("keydown", ev => {
   const t = ev.target;
   if (!t.classList?.contains("tm") || (ev.key !== "ArrowUp" && ev.key !== "ArrowDown")) return;
   ev.preventDefault();
-  const cur = normTime(t.value) || nowTime();
+  const cur = normTime(t.value) || normTime(t.placeholder) || nowTime();
   t.value = minToT((toMin(cur) + (ev.key === "ArrowUp" ? STEP : -STEP) + 1440) % 1440);
   t.dispatchEvent(new Event("change", {bubbles:true}));
 });
@@ -1867,6 +1876,16 @@ document.addEventListener("keydown", ev => {
   if (k === "ArrowLeft" || k === "ArrowRight"){ ev.preventDefault(); ev.shiftKey ? selectDay(addDays(D, k === "ArrowLeft" ? -7 : 7)) : stepDay(k === "ArrowLeft" ? -1 : 1); }
   else if (k === "t" || k === "T"){ ev.preventDefault(); selectDay(today()); }
   else if (k === "n" || k === "N"){ if (!form.hidden){ ev.preventDefault(); form.task.focus(); } }
+  else if (k === "b" || k === "B"){ ev.preventDefault(); startBreak(); }
+});
+/* "Nothing logged since 14:10 · Fill in": the add form gets From = the gap start and Until = now, ready for a task */
+document.addEventListener("click", ev => {
+  const g = ev.target.closest?.("[data-fillgap]"); if (!g || form.hidden) return;
+  const start = minToT(+g.dataset.fillgap), end = nowTime();
+  form.date.value = today(); form.dataset.autoStart = "";
+  form.start.value = start; form.start.dataset.prev = start;
+  form.end.value = toMin(end) > toMin(start) ? end : ""; form.end.dataset.prev = form.end.value;
+  syncSod(); form.task.focus();
 });
 document.addEventListener("click", ev => {
   const b = ev.target.closest?.("button[data-day], [data-week]");
@@ -1875,10 +1894,25 @@ document.addEventListener("click", ev => {
 });
 document.addEventListener("click", ev => { const g = ev.target.dataset?.go; if (g) go(g); const m = ev.target.dataset?.goto; if (m){ M = m; render(); toEnd(); } });
 
+/* start a break right now (nearest 5 minutes); a running open-ended entry ends when it starts */
+function startBreak(){
+  const t = today(), m = t.slice(0, 7);
+  if (isClosed(m)){ toast(L("tClosedChange", monthName(m))); return; }
+  const start = nowTime();   // rounded, so it can be a few minutes ahead of now: count a break that starts at that time as running too
+  if (dayRows(t).some(e => e.category === BREAK && (e._now || e._live || e.start === start))){ toast(L("tOnBreak")); return; }
+  const e = { id: uid(), date: t, start, end: "", task: "", category: BREAK, jira: "" };
+  S.entries.push(e); M = m; D = t; save(); render(); toast(L("tBreakStarted", e.start));
+}
 /* composer */
 const form = $("#addForm");
-function syncSod(){ const w = form.querySelector(".sodwrap"), has = S.entries.some(e => e.date === form.date.value); w.hidden = has; if (has) w.querySelector("input").checked = false; }
+/* the "day starts here" checkbox only makes sense on an empty day, and when From differs from the usual workday start */
+function syncSod(){
+  const w = form.querySelector(".sodwrap"), has = S.entries.some(e => e.date === form.date.value), st = normTime(form.start.value) || normTime(form.start.placeholder);
+  w.hidden = has || !st || toMin(st) === workStart();
+  if (w.hidden) w.querySelector("input").checked = false;
+}
 form.date.addEventListener("change", syncSod);
+form.start.addEventListener("input", syncSod); form.start.addEventListener("change", syncSod);
 /* From default: 10:00 on an empty day, else the end of the time logged without gaps from 10:00 (blank if the last entry is open-ended).
    Only replaces a value that is empty or that was filled in automatically, never one the person typed. */
 /* the day's real start: an entry flagged "start of day" (a late or early start); otherwise the day is assumed to start at the workday start */
@@ -1893,16 +1927,18 @@ const defaultStart = d => {
   }
   return minToT(t);
 };
+/* the suggested From is a placeholder, not a value: type over it freely, or leave it empty to use it when you press Add */
 function setStart(d, force){
-  if (!force && form.start.value && form.start.value !== form.dataset.autoStart) return;
-  form.start.value = form.dataset.autoStart = defaultStart(d); form.start.dataset.prev = form.start.value;
+  form.start.placeholder = defaultStart(d) || "--:--";
+  if (force){ form.start.value = ""; form.start.dataset.prev = ""; }
+  syncSod();
 }
 form.addEventListener("change", ev => { if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
 $("#nowBtn").onclick = () => { form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; form.task.focus(); };
 form.onsubmit = ev => {
   ev.preventDefault();
   acClose(); acAutofill(); delete form.dataset.autoCat; delete form.dataset.autoJira;
-  const start = normTime(form.start.value), end = normTime(form.end.value);
+  const start = normTime(form.start.value) || normTime(form.start.placeholder), end = normTime(form.end.value);
   if (!form.date.value || !start){ toast(L("tNeedStart")); return; }
   if (isClosed(form.date.value.slice(0,7))){
     const m = form.date.value.slice(0,7);
@@ -1910,7 +1946,7 @@ form.onsubmit = ev => {
     toast(L("tClosedAdd", monthName(m), fmtDay(closesOn(m)), monthName(earliestOpen().slice(0,7)))); return;
   }
   if (end === null){ toast(L("tBadEnd")); return; }
-  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim(), sod: !!form.elements.sod.checked && !S.entries.some(x => x.date === form.date.value) };
+  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim(), sod: !!form.elements.sod.checked && toMin(start) !== workStart() && !S.entries.some(x => x.date === form.date.value) };
   // an earlier entry whose manual end equals this start no longer needs it: it now ends automatically when this one starts
   S.entries.forEach(x => { if (x.date === e.date && x.end && x.end === e.start && toMin(x.start) < toMin(e.start)) x.end = ""; });
   S.entries.push(e);
@@ -2009,6 +2045,12 @@ $("#days").addEventListener("click", ev => {
   const e = S.entries.find(x => x.id === b.dataset.sod); if (!e) return;
   const on = !e.sod; S.entries.forEach(x => { if (x.date === e.date) x.sod = false; });
   e.sod = on; save(); setStart(e.date); render();
+});
+$("#notes").addEventListener("click", ev => {
+  if (!ev.target.closest("[data-fixovl]")) return;
+  const rows = monthRows(); let n = 0;
+  rows.forEach((e, i) => { const nx = rows[i + 1]; if (e._ovl && nx && nx.date === e.date && toMin(nx.start) > toMin(e.start)){ e.end = nx.start; n++; } });
+  if (n){ save(); render(); toast(L("tTrimmed", n)); }
 });
 $("#days").addEventListener("change", ev => {
   const f = ev.target.dataset.f; if (!f) return;
@@ -2183,7 +2225,7 @@ $("#rail").addEventListener("click", ev => { const c = hlCat(ev); if (c === null
 $("#otBtn").addEventListener("click", () => { S.otDay = S.otDay === today() ? "" : today(); save(); renderPgBar(); });
 $("#lunchBar").addEventListener("click", ev => {
   if (!ev.target.closest("[data-startbreak]")) return;
-  S.entries.push({ id: uid(), date: today(), start: minToT(nowMin()), end: "", task: "", category: BREAK, jira: "" }); save(); render();
+  startBreak();
 });
 $("#pgBar").addEventListener("click", ev => { if (ev.target.closest("[data-pgdone]")){ S.pgDone = today(); save(); renderPgBar(); } });
 $("#backupBar").addEventListener("click", ev => {
