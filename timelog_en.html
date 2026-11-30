@@ -127,6 +127,8 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .infobar.nudge.hard .btn{background:transparent;color:#fff;border-color:#fff}
 #taikin{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #taikin .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;font-family:var(--display);font-size:min(21vw,56vh);line-height:1;font-weight:500;color:var(--accent);white-space:nowrap;text-transform:uppercase}
+#taikin .tiles{position:absolute;inset:0}
+#taikin .tile{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:500;line-height:1;color:var(--accent);white-space:nowrap}
 #taikin .stamp{position:absolute;color:var(--bad);border:.15em solid var(--bad);border-radius:.3em;padding:0 .6em;line-height:1.25;font-weight:600;white-space:nowrap}
 #otBtn{position:fixed;right:16px;bottom:16px;z-index:50}
 #otBtn[hidden]{display:none}
@@ -971,7 +973,12 @@ const workEnd = () => toMin(S.settings.dayEnd) ?? 1140;
 const lunchAt = () => toMin(S.settings.lunchAt) ?? 810;
 const dayH = () => Math.max(0, r2((workEnd() - workStart() - (+S.settings.breakMin || 0)) / 60));   // a standard day: end - start - break (8h by default)
 const expectedHours = d => (isWeekend(d) || holidayName(d)) ? 0 : Math.max(0, dayH() - leaveHours(d));
-const overtimeOf = d => Math.max(0, r2(workHours(d) - expectedHours(d)));
+const dayMin = () => Math.max(0, workEnd() - workStart() - (+S.settings.breakMin || 0));
+const workMinOf = d => sumMin(dayRows(d).filter(isWork));
+const leaveMinOf = d => sumMin(dayRows(d).filter(e => e.category === LEAVE));
+const expectedMin = d => (isWeekend(d) || holidayName(d)) ? 0 : Math.max(0, dayMin() - leaveMinOf(d));
+const overtimeMin = d => Math.max(0, workMinOf(d) - expectedMin(d));
+const overtimeOf = d => r2(overtimeMin(d) / 60);
 /* a day off = a full day of Leave (8h or more) with no work logged */
 const isDayOff = iso => leaveHours(iso) >= 8 && !S.entries.some(e => e.date === iso && isWork(e));
 const isWeekend = iso => [0,6].includes(dObj(iso).getDay());
@@ -1021,7 +1028,8 @@ function pickDay(m){
   return d;
 }
 function selectDay(iso){ D = iso; M = iso.slice(0,7); if (!isClosed(M)) form.date.value = iso; render(); }
-const sumH = list => r2(list.reduce((s,e) => s + e._hrs, 0));
+const sumMin = list => list.reduce((s, e) => s + e._min, 0);
+const sumH = list => r2(sumMin(list) / 60);   // sum the minutes, round once: five 5-minute entries are 0.42h, not 5 x 0.08h
 
 function catSelect(sel, attrs){
   const cats = monthCats();
@@ -1202,8 +1210,8 @@ function dayCardHTML(){
   const foot = off && !isDayOff(D) ? [esc(off[1])] : [];
   const right = off ? `<b class="offlbl">${esc(off[0])}</b>` : `<b>${during ? L("tlSoFar", fmt(work)) : fmt(work) + "h"}</b>`;
   // the day's categories with their time; pointing at one highlights where it sits on the bar
-  const byCat = new Map(); day.forEach(e => byCat.set(e.category || "", (byCat.get(e.category || "") || 0) + e._hrs));
-  const catList = [...byCat].filter(([, h]) => h > 0).sort((a, b) => b[1] - a[1]).map(([c, h]) => `<button class="dcrow" data-cat="${esc(c)}" style="--c:${c ? colorOf(c) : "var(--bad)"}" title="${esc(L("hlTitle"))}"><span>${esc(c || L("colNone"))}</span><b>${fmt(r2(h))}h</b></button>`).join("");
+  const byCat = new Map(); day.forEach(e => byCat.set(e.category || "", (byCat.get(e.category || "") || 0) + e._min));
+  const catList = [...byCat].filter(([, h]) => h > 0).sort((a, b) => b[1] - a[1]).map(([c, h]) => `<button class="dcrow" data-cat="${esc(c)}" style="--c:${c ? colorOf(c) : "var(--bad)"}" title="${esc(L("hlTitle"))}"><span>${esc(c || L("colNone"))}</span><b>${fmt(r2(h / 60))}h</b></button>`).join("");
   return `<section class="panel day-card${off ? " off" : ""}${isToday ? " today-card" : ""}">
     <div class="tlhead"><span class="rl">${shortDay(D)}${isToday ? L("todaySuffix") : ""}</span>${right}</div>
     <div class="tltrack">${segs}${to > dayEnd ? `<span class="tlend" style="left:${pct(dayEnd)}" title="${minToT(dayEnd)}"></span>` : ""}${nowIn ? `<span class="tlfuture" style="left:${pct(nm)}"></span><span class="tlnow" style="left:${pct(nm)}"></span>` : ""}</div>
@@ -1252,7 +1260,7 @@ function renderRail(){
       <div class="rhead"><span class="rl">${esc(L("budgetsOf", monthName(M)))}</span><button class="linkbtn" data-go="budget">${L("openBudget")}</button></div>
       ${budgets || `<p class="hint">${L("noBudgets")} <button class="linkbtn" data-go="budget">${L("setBudgets")}</button></p>`}
       <div class="rtot"><span>${L("monthWorked")}</span><b>${fmt(sumH(rows.filter(isWork)))}h</b></div>
-      ${(() => { const days = [...new Set(rows.map(e => e.date))], ot = r2(days.reduce((s, d) => s + overtimeOf(d), 0)), n = days.filter(d => overtimeOf(d) > 0).length;
+      ${(() => { const days = [...new Set(rows.map(e => e.date))], ot = r2(days.reduce((s, d) => s + overtimeMin(d), 0) / 60), n = days.filter(d => overtimeOf(d) > 0).length;
         return ot > 0 ? `<div class="rtot sub otm"><span>${L("monthOT")}</span><b>${L("monthOTVal", fmt(ot), n)}</b></div>` : ""; })()}
       ${rows.some(e => e.category === LEAVE) ? (() => { const h = sumH(rows.filter(e => e.category === LEAVE));
         return `<div class="rtot sub"><span>${L("dayOffTotal")}</span><b>${L("dayOffVal", fmt(h), fmt(r2(h / (dayH() || 8))))}</b></div>`; })() : ""}
@@ -1499,15 +1507,15 @@ function renderJira(){
   const cats = [...new Set(order)].filter(c => g.has(c));
   const tag = c => c ? `<span class="tag" style="--c:${colorOf(c)}">${esc(c)}</span>` : `<span class="tag none">${L("colNone")}</span>`;
   const byKey = (a, b) => a[0].localeCompare(b[0], undefined, {numeric: true});
-  let total = 0;
+  const allE = []; let total = 0;
   const body = cats.map(c => {
     const m = g.get(c), miss = none.get(c) || [];
-    const sum = r2(sumH([...m.values()].flat()) + sumH(miss)); total += sum;
+    const ents = [...m.values()].flat().concat(miss); allE.push(...ents); const sum = sumH(ents);
     return `<div class="jgrp" style="--c:${c ? colorOf(c) : "var(--bad)"}"><div class="jrow jhead">${tag(c)}<b>${fmt(sum)} ${pmOf(sum)}</b></div>`
       + [...m].sort(byKey).map(([k, a]) => `<div class="jrow"><span>${esc(k)}</span><b>${fmt(sumH(a))}</b></div>`).join("")
       + (miss.length ? `<div class="jrow miss"><span>${L("noTicket")}</span><b>${fmt(sumH(miss))}</b></div>` : "") + `</div>`;
   }).join("");
-  $("#jiraList").innerHTML = `<div class="sheet jsheet">${body}<div class="jrow jtot"><span>${L("colTotal")}</span><b>${fmt(r2(total))} ${pmOf(total)}</b></div></div>`;
+  $("#jiraList").innerHTML = `<div class="sheet jsheet">${body}<div class="jrow jtot"><span>${L("colTotal")}</span><b>${fmt(sumH(allE))} ${pmOf(sumH(allE))}</b></div></div>`;
 }
 
 /* render: deferred so focus can move first, then restored by data-key */
@@ -1530,12 +1538,29 @@ const STAMPS = (() => { let q = 11; const r = () => (q = (q * 9301 + 49297) % 23
 function renderLunchWall(nm, from){
   const w = $("#taikin"), p = Math.min(1, Math.max(0, (nm - from) / 120));
   $("#otBtn").hidden = true; w.hidden = false;
-  w.innerHTML = `<div class="big" style="opacity:${(0.03 + 0.08 * p).toFixed(3)};font-size:min(20vw,52vh)"><span>${L("lunchWall")}</span></div>`;
+  w.innerHTML = tileHTML(L("lunchWall"), 0.03 + 0.08 * p);
+}
+/* the rest of a workday: the time left until clock-out as faint giant digits, darker as the day goes on */
+/* brick-stagger tiles of a word or number over the whole screen: more copies on bigger screens, fewer for longer text */
+function tileHTML(text, op){
+  const W = innerWidth, H = innerHeight, clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+  const em = [...text].reduce((a, ch) => a + (/[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? 1 : /[0-9:]/.test(ch) ? 0.5 : 0.62), 0);
+  const cols = clampN(Math.round(W / 280 * 2 / Math.max(2, em)), 3, 8), rows = clampN(Math.round(H / 190), 3, 5);
+  const fs = `min(${(100 / cols / (em * 1.3)).toFixed(2)}vw,${(100 / rows / 1.9).toFixed(2)}vh)`;
+  let spans = "";
+  for (let r = 0; r < rows; r++) for (let c = 0; c <= cols; c++)
+    spans += `<span class="tile" style="left:${((c + (r % 2 ? 0.5 : 0)) * 100 / cols).toFixed(2)}%;top:${((r + 0.5) * 100 / rows).toFixed(2)}%;font-size:${fs}">${esc(text)}</span>`;
+  return `<div class="tiles" style="opacity:${op.toFixed(3)}">${spans}</div>`;
+}
+function renderCountdownWall(left, p){
+  const w = $("#taikin");
+  $("#otBtn").hidden = true; w.hidden = false;
+  w.innerHTML = tileHTML(`${Math.floor(left / 60)}:${pad(left % 60)}`, 0.06 + 0.12 * p);
 }
 function renderBreakWall(){
   const w = $("#taikin"), parts = L("breakWall").split("|");
   $("#otBtn").hidden = true; w.hidden = false;
-  w.innerHTML = `<div class="big" style="opacity:.12;font-size:${parts.length > 1 ? "min(34vw,62vh)" : "min(24vw,56vh)"}">${parts.map(x => `<span>${x}</span>`).join("")}</div>`;
+  w.innerHTML = tileHTML(parts.join(""), 0.12);
 }
 function renderWall(on, mins, ot){
   const w = $("#taikin"), b = $("#otBtn");
@@ -1567,6 +1592,7 @@ function renderPgBar(){
   }
   if (dayRows(t).some(e => e._now && e.category === BREAK)) renderBreakWall();   // on a break right now: a calm wallpaper instead
   else if (lunchDue) renderLunchWall(nm, lunchFrom);
+  else if (workday && !over && nm >= (todays.length ? firstStartOf(t) : workStart())) renderCountdownWall(end - nm, Math.min(1, Math.max(0, (nm - (todays.length ? firstStartOf(t) : workStart())) / Math.max(1, end - (todays.length ? firstStartOf(t) : workStart())))));
   else renderWall(workday && over, nm - end, S.otDay === t);
   const show = workday && nm >= end - 10 && askPg;   // the banner is only the timesheet reminder
   bar.hidden = !show;
@@ -1648,8 +1674,8 @@ function renderYear(){
   const days = new Map();                                     // date -> rows, for this year only
   S.entries.forEach(e => { if (e.date.startsWith(Y + "-")) (days.get(e.date) || days.set(e.date, []).get(e.date)).push(e); });
   let worked = 0, ot = 0, offDays = 0, offH = 0, logged = 0;
-  for (const d of days.keys()){ const w = workHours(d); worked += w; ot += overtimeOf(d); offH += leaveHours(d); if (isDayOff(d)) offDays++; if (w > 0) logged++; }
-  $("#yearTot").innerHTML = [[L("yWorked"), fmt(r2(worked)) + "h"], [L("yDays"), String(logged)], [L("yOT"), "+" + fmt(r2(ot)) + "h"], [L("yOff"), L("yOffVal", offDays, fmt(r2(offH)))]]
+  for (const d of days.keys()){ const w = workHours(d); worked += workMinOf(d); ot += overtimeMin(d); offH += leaveMinOf(d); if (isDayOff(d)) offDays++; if (w > 0) logged++; }
+  $("#yearTot").innerHTML = [[L("yWorked"), fmt(r2(worked / 60)) + "h"], [L("yDays"), String(logged)], [L("yOT"), "+" + fmt(r2(ot / 60)) + "h"], [L("yOff"), L("yOffVal", offDays, fmt(r2(offH / 60)))]]
     .map(([k, v], i) => `<div class="yt${i === 2 && ot ? " ot" : ""}"><span>${k}</span><b>${v}</b></div>`).join("");
   const wdHead = ["S","M","T","W","T","F","S"].map(x => `<span class="ywd">${x}</span>`).join("");   // Sunday first
   let html = "";
@@ -2127,6 +2153,7 @@ for (const [on, off] of [["mouseover", "mouseout"], ["focusin", "focusout"]]){
   $("#rail").addEventListener(off, ev => { if (hlCat(ev) !== null && !ev.relatedTarget?.closest?.(".dcrow")){ HL_HOVER = null; applyHL(); } });
 }
 $("#rail").addEventListener("click", ev => { const c = hlCat(ev); if (c === null) return; HL_PIN = HL_PIN === c ? null : c; applyHL(); });
+let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderPgBar, 200); });
 $("#otBtn").addEventListener("click", () => { S.otDay = S.otDay === today() ? "" : today(); save(); renderPgBar(); });
 $("#lunchBar").addEventListener("click", ev => {
   if (!ev.target.closest("[data-startbreak]")) return;
@@ -2153,7 +2180,7 @@ $("#fileIn").onchange = async ev => {
 $("#exportCsv").onclick = () => {
   const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
   const lines = [["Date","Start Time","Specified End Time","End Time","Task","Minutes","Hrs","Category","Ticket #"].join(",")];
-  monthRows().forEach(e => lines.push([e.date, e.start, e.end, minToT(e._end), q(e.task), e._min, e._hrs, q(e.category), q(e.jira)].join(",")));
+  monthRows().forEach(e => lines.push([e.date, e.start, e.end, minToT(e._end), q(e.task), e._min, Math.round(e._min / 60 * 10000) / 10000, q(e.category), q(e.jira)].join(",")));
   download(`time_log_${M}.csv`, "\uFEFF" + lines.join("\r\n"), "text/csv");
 };
 
