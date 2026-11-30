@@ -312,6 +312,11 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .composer{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:6px;position:sticky;bottom:12px;z-index:5;box-shadow:0 -6px 24px -10px color-mix(in srgb,var(--ink) 30%,transparent)}
 .composer .what{width:100%;border:0;border-radius:0;padding:2px 0 10px;font-size:21px;font-weight:600;background:transparent;border-bottom:1px solid var(--line)}
 .composer .what:focus{outline:none;border-bottom-color:var(--accent)}
+.sodwrap{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer}
+.sodwrap[hidden]{display:none}
+.sodbtn{margin-left:10px;border:0;background:none;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:4px}
+.sodbtn:hover{background:var(--soft);color:var(--ink)}
+.sodbtn.on{color:var(--accent);font-weight:700}
 .fields{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 .fields label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
 .fields .grow{flex:1}
@@ -564,6 +569,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
         <label><span data-i18n="date">Date</span> <input type="date" name="date" required title="Past months close after the 7th of the next month." data-i18n-title="dateTitle"></label>
         <label><span data-i18n="from">From</span> <input class="tm" name="start" placeholder="--:--" inputmode="numeric" title="Type 930 or 9:30. ↑/↓ moves 5 minutes." data-i18n-title="fromTitle"><button type="button" class="nowlink" id="nowBtn" title="Set date to today and From to the current time" data-i18n="now" data-i18n-title="nowTitle">Now</button></label>
         <label><span data-i18n="until">Until</span> <input class="tm" name="end" placeholder="auto" inputmode="numeric" title="Optional. Empty = ends when the next entry starts." data-i18n-ph="auto" data-i18n-title="untilTitle"></label>
+        <label class="sodwrap" hidden title="Use this entry's start time as the start of your day instead of the usual workday start" data-i18n-title="sodTitle"><input type="checkbox" name="sod"> <span data-i18n="sodChk">Start of day</span></label>
         <select class="tag" name="category" aria-label="Category"></select>
         <input name="jira" placeholder="Ticket #" size="11" aria-label="Ticket #" data-i18n-ph="jiraPh">
         <span class="grow"></span>
@@ -695,7 +701,7 @@ function armed(btn, label = L("delQ")){
 function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30"} }; }
 function fromV1(o){
   const s = defaults();
-  s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||""}));
+  s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
   s.master = (o.categories||[]).map((n,i) => ({name:n, color:PALETTE[i % PALETTE.length]}));
   s.settings = Object.assign(s.settings, o.settings||{});
   const ms = new Set([...s.entries.map(e => e.date.slice(0,7)), ...Object.keys(o.budgets||{})]);
@@ -709,7 +715,7 @@ function sanitize(d){
     id: x.id || uid(), text: x.text.trim(), due: /^\d{4}-\d{2}-\d{2}$/.test(x.due || "") ? x.due : "", category: x.category || "",
     done: !!x.done, doneAt: x.doneAt || "", created: x.created || new Date().toISOString() }));
   s.dayNotes = Object.fromEntries(Object.entries(d.dayNotes && typeof d.dayNotes === "object" ? d.dayNotes : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "string" && v.trim()));
-  s.entries = (s.entries||[]).filter(e => e && e.date).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||""}));
+  s.entries = (s.entries||[]).filter(e => e && e.date).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
   // every category used by an entry must exist in the master list
   const names = new Set(s.master.map(x => x.name));
   s.entries.forEach(e => { if (e.category && !isBuiltin(e.category) && !names.has(e.category)){ names.add(e.category); s.master.push({name:e.category, color:PALETTE[s.master.length % PALETTE.length]}); } });
@@ -813,7 +819,7 @@ const I18N = {
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. 休憩 is built in and always available.",
   newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
-  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
+  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
   prevWeek: "Previous week", nextWeek: "Next week", today: "Today",
@@ -904,7 +910,7 @@ const I18N = {
   budgetLead: "今月使うカテゴリと予算。", allCats: "すべてのカテゴリ",
   allCatsHint: "マスター一覧。ここで名前を変えると全ての月に反映されます。休憩は組み込みで常に使えます。",
   newCat: "新しいカテゴリ", newCatName: "新しいカテゴリ名", add: "追加", settings: "設定", settingsHint: "予算の計算と、終了時刻のない記録に使います。",
-  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
+  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
   dayTitle: "日別の時間", dayLead: "タイムシートとの照合にご利用ください。", taskTitle: "チケット別の時間", taskLead: "チケット管理システムと照合してください。",
   jiraHint: "チケット管理システムと照合してください。",
   prevWeek: "前の週", nextWeek: "次の週", today: "今日",
@@ -1258,13 +1264,14 @@ function applyHL(){
 function dayCardHTML(){
   const day = dayRows(D), isToday = D === today();
   const work = sumH(day.filter(isWork)), brk = sumH(day.filter(e => e.category === BREAK)), lv = sumH(day.filter(e => e.category === LEAVE));
-  const nm = nowMin(), dayEnd = toMin(S.settings.dayEnd) ?? 1140, during = isToday && nm < dayEnd;
+  const sod = sodStart(D), shift = sod !== null ? sod - workStart() : 0;   // a flagged start moves the whole window
+  const nm = nowMin(), dayEnd = (toMin(S.settings.dayEnd) ?? 1140) + shift, during = isToday && nm < dayEnd;
   // days you aren't expected to work get a label instead of hours
   const off = !work && (isDayOff(D) ? L("offDayCard", fmt(lv))
     : holidayName(D) && !day.some(isWork) ? [L("holidayWord"), holidayName(D)]
     : isWeekend(D) && !day.length ? L("offWeekend") : null);
   // the timeline: 10:00 (or the first entry) to the workday end (or the last entry)
-  const from = Math.min(workStart(), day.length ? toMin(day[0].start) : workStart());
+  const from = sod !== null ? Math.min(sod, toMin(day[0].start)) : Math.min(workStart(), day.length ? toMin(day[0].start) : workStart());
   const to = Math.max(dayEnd, ...day.map(e => e._end));
   const offFill = off && day.length, lastEnd0 = Math.max(0, ...day.map(e => e._end));   // a full day off fills the bar up to the workday end
   const pct = m => ((m - from) / (to - from) * 100).toFixed(2) + "%";
@@ -1345,7 +1352,7 @@ function renderRail(){
 function renderLog(){
   if (!D || D.slice(0,7) !== M) D = pickDay(M);
   if (D !== lastD){ lastD = D; if (!isClosed(M)){ form.date.value = D; setStart(D); } }   // the add form follows the selected day
-  renderWeek(); renderRail();
+  renderWeek(); renderRail(); syncSod();
   const rows = monthRows(), cats = monthCats();
   const cnt = (n, one, many) => `${n} ${n>1?many:one}`;
   const miss = rows.filter(e => needsJira(e.category) && !e.jira).length;
@@ -1393,6 +1400,7 @@ function renderLog(){
     const ribbon = list.map(e => `<i class="${e.category===BREAK?"brk":""}" style="--c:${colorOf(e.category)};flex:${Math.max(0,e._min)/span}" title="${esc(e.category||L("noCategory"))} ${e.start}–${minToT(e._end)}"></i>`).join("");
     html += `<section class="day" data-date="${d}">
       <div class="dayhead"><span class="dnum">${dt.getDate()}</span><span class="dmeta"><b>${WD_JA[dt.getDay()]}</b> ${isJa() ? (d===today() ? "今日" : "") : WD_EN[dt.getDay()] + (d===today() ? ", today" : "")}</span>
+        ${ro || !list.length ? "" : (() => { const f = list.find(x => x.sod); return `<button class="sodbtn${f ? " on" : ""}" data-sod="${(f || list[0]).id}" aria-pressed="${!!f}" title="${esc(L("sodTitle"))}">⚑ ${f ? L("sodOn", f.start) : L("sodOff", list[0].start)}</button>`; })()}
         <span class="hrs">${fmt(work)}h <small>${L("work", brk && fmt(brk), lv && fmt(lv))}</small></span></div>
       <div class="ribbon">${ribbon}</div>
       <div class="sheet">${list.map(e => {
@@ -1628,11 +1636,11 @@ function renderPgBar(){
   // the workday end moves with the start: an hour earlier or later than 10:00 shifts it by that hour, unless 休み explains the change
   let end = toMin(S.settings.dayEnd) ?? 1140;
   const todays = S.entries.filter(e => e.date === t);
-  if (todays.length && !todays.some(e => e.category === LEAVE)) end += Math.min(...todays.map(e => toMin(e.start))) - workStart();
+  if (todays.length && !todays.some(e => e.category === LEAVE)) end += firstStartOf(t) - workStart();
   end = Math.min(end, 1439);
   const workday = !isRestDay(t) && (!isWeekend(t) || todays.length > 0), over = nm >= end, askPg = S.pgDone !== t;
   // the break reminder time moves with when you started: starting an hour late or early shifts it by that hour
-  const lunchFrom = lunchAt() + (todays.length ? Math.min(...todays.map(e => toMin(e.start))) - workStart() : 0);
+  const lunchFrom = lunchAt() + (todays.length ? firstStartOf(t) - workStart() : 0);
   const lunchDue = workday && !over && nm >= lunchFrom && !todays.some(e => e.category === BREAK || e.category === LEAVE);
   const lb = $("#lunchBar");
   lb.hidden = !lunchDue;
@@ -1869,10 +1877,15 @@ document.addEventListener("click", ev => { const g = ev.target.dataset?.go; if (
 
 /* composer */
 const form = $("#addForm");
+function syncSod(){ const w = form.querySelector(".sodwrap"), has = S.entries.some(e => e.date === form.date.value); w.hidden = has; if (has) w.querySelector("input").checked = false; }
+form.date.addEventListener("change", syncSod);
 /* From default: 10:00 on an empty day, else the end of the time logged without gaps from 10:00 (blank if the last entry is open-ended).
    Only replaces a value that is empty or that was filled in automatically, never one the person typed. */
+/* the day's real start: an entry flagged "start of day" (a late or early start); otherwise the day is assumed to start at the workday start */
+const sodStart = d => { const f = S.entries.filter(e => e.date === d && e.sod); return f.length ? Math.min(...f.map(e => toMin(e.start))) : null; };
+const firstStartOf = d => { const sd = sodStart(d); if (sd !== null) return sd; const r = S.entries.filter(e => e.date === d); return r.length ? Math.min(...r.map(e => toMin(e.start))) : null; };
 const defaultStart = d => {
-  const r = dayRows(d); let t = workStart();
+  const r = dayRows(d); let t = sodStart(d) ?? workStart();
   for (let i = 0; i < r.length; i++){
     if (toMin(r[i].start) > t) break;                       // a gap: stop at the end of what is fully logged
     if (i === r.length - 1 && !r[i].end) return "";         // the last entry is open-ended
@@ -1897,14 +1910,14 @@ form.onsubmit = ev => {
     toast(L("tClosedAdd", monthName(m), fmtDay(closesOn(m)), monthName(earliestOpen().slice(0,7)))); return;
   }
   if (end === null){ toast(L("tBadEnd")); return; }
-  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim() };
+  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim(), sod: !!form.elements.sod.checked && !S.entries.some(x => x.date === form.date.value) };
   // an earlier entry whose manual end equals this start no longer needs it: it now ends automatically when this one starts
   S.entries.forEach(x => { if (x.date === e.date && x.end && x.end === e.start && toMin(x.start) < toMin(e.start)) x.end = ""; });
   S.entries.push(e);
   const m = e.date.slice(0,7);
   if (e.category && !isBuiltin(e.category) && !monthCfg(m).cats.includes(e.category)) monthCfg(m).cats.push(e.category);
   save(); M = m; D = e.date;
-  form.task.value = ""; form.jira.value = ""; form.end.value = ""; setStart(e.date, true);
+  form.task.value = ""; form.jira.value = ""; form.end.value = ""; form.elements.sod.checked = false; setStart(e.date, true);
   render(); toEnd(); toast(L("tAdded", e.start, e.task)); form.task.focus();
 };
 
@@ -1990,6 +2003,12 @@ $("#days").addEventListener("click", ev => {
   if (ne.category && !isBuiltin(ne.category) && !monthCfg().cats.includes(ne.category)) monthCfg().cats.push(ne.category);
   S.entries.push(ne); D = t; save(); render();
   toast(L("tContinued", ne.task || ne.category || "", ne.start));
+});
+$("#days").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-sod]"); if (!b) return;
+  const e = S.entries.find(x => x.id === b.dataset.sod); if (!e) return;
+  const on = !e.sod; S.entries.forEach(x => { if (x.date === e.date) x.sod = false; });
+  e.sod = on; save(); setStart(e.date); render();
 });
 $("#days").addEventListener("change", ev => {
   const f = ev.target.dataset.f; if (!f) return;
