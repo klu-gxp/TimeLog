@@ -1244,7 +1244,7 @@ function renderRail(){
   const day = dayRows(D), dt = dObj(D);
   const work = sumH(day.filter(isWork)), brk = sumH(day.filter(e => e.category === BREAK)), lv = sumH(day.filter(e => e.category === LEAVE));
   const budgets = monthCats().filter(c => typeof cfg.budgets[c] === "number").map(c => {
-    const hrs = sumH(rows.filter(e => e.category === c)), bud = cfg.budgets[c] * hpm, left = r2(bud - hrs), over = left < 0;
+    const hrs = sumMin(rows.filter(e => e.category === c)) / 60, bud = cfg.budgets[c] * hpm, left = bud - hrs, over = r2(left) < 0;
     return `<div class="rb"><div class="rbt"><b>${esc(c)}</b><span class="${over ? "over" : ""}">${over ? L("budOver", fmt(-left), fmt(bud)) : L("budLeft", fmt(left), fmt(bud))}</span></div>
       <div class="meter ${over ? "over" : ""}" style="--c:${colorOf(c)}"><i style="width:${bud ? Math.min(100, hrs / bud * 100) : 100}%"></i></div></div>`;
   }).join("");
@@ -1365,14 +1365,15 @@ function renderLog(){
    Pace: hours so far ÷ workdays elapsed × workdays in the month. Needs: hours left ÷ workdays left. */
 const isWorkday = d => !isWeekend(d) && !holidayName(d) && !isDayOff(d);
 function monthWorkdays(m){
-  const t = today(); let total = 0, done = 0, todayDone = 0;
+  const t = today(); let totalMin = 0, doneMin = 0;
   for (let d = m + "-01"; d.startsWith(m); d = addDays(d, 1)) if (isWorkday(d)){
-    const w = dayMin() ? Math.max(0, 1 - leaveMinOf(d) / dayMin()) : 1;   // a half day of Leave is half a workday
-    total += w;
-    if (d < t) done += w;
-    else if (d === t) todayDone = Math.min(w, dayMin() ? workMinOf(d) / dayMin() : w);   // today counts as the share already worked, not a whole day from the first minute
+    const w = expectedMin(d);   // minutes expected that day: a half day of Leave is half a workday
+    totalMin += w;
+    if (d < t) doneMin += w;
+    else if (d === t) doneMin += Math.min(w, workMinOf(d));   // today counts as the time already worked, not a whole day from the first minute
   }
-  return { total, elapsed: done + todayDone, remaining: total - done - todayDone };
+  const per = dayMin() || 480;   // everything above is in minutes; days are only for display and the pace
+  return { total: totalMin / per, elapsed: doneMin / per, remaining: (totalMin - doneMin) / per, totalMin, remainingMin: totalMin - doneMin };
 }
 function forecast(usedH, budgetH, elapsed, remaining){
   const total = elapsed + remaining;
@@ -1426,7 +1427,7 @@ function renderBudget(){
     return { k: "ok", chip: L("vOk"), text: f.leftH > 0 && need !== null ? L("aNeed", fmt(need), fmt(r2(f.leftH))) : L("aDone"), f };
   };
   const list = monthCats().map(c => {
-    const hrs = sumH(rows.filter(e => e.category === c)), bud = cfg.budgets[c], has = typeof bud === "number", budgetH = has ? bud * hpm : 0;
+    const hrs = sumMin(rows.filter(e => e.category === c)) / 60, bud = cfg.budgets[c], has = typeof bud === "number", budgetH = has ? bud * hpm : 0;
     const plan = closed ? `<span class="n ro">${has ? bud : "–"}</span>`
       : `<input class="n" type="number" step="0.01" min="0" data-bud data-key="bud:${esc(c)}" value="${has ? bud : ""}" placeholder="–" aria-label="${esc(L("budAria", c))}">`;
     let main;
@@ -1452,10 +1453,10 @@ function renderBudget(){
     ? `<div class="blegend"><span><i class="u"></i>${L("kUsed")}</span>${phase === "now" ? `<span><i class="p"></i>${L("kPace")}</span>` : ""}<span><i class="m"></i>${L("kPlan")}</span></div>` : "";
   const avail = S.master.filter(x => !cfg.cats.includes(x.name));
   const prev = Object.keys(S.months).filter(m => m < M && S.months[m].cats.length).sort().pop();
-  const needAll = r2(monthCats().filter(c => typeof cfg.budgets[c] === "number").reduce((s, c) => s + Math.max(0, cfg.budgets[c] * hpm - sumH(rows.filter(e => e.category === c))), 0));
-  const capH = (phase === "future" ? wd.total : wd.remaining) * dayH();
+  const needAll = monthCats().filter(c => typeof cfg.budgets[c] === "number").reduce((s, c) => s + Math.max(0, cfg.budgets[c] * hpm - sumMin(rows.filter(e => e.category === c)) / 60), 0);
+  const capH = (phase === "future" ? wd.totalMin : wd.remainingMin) / 60;
   const summary = phase !== "past" && monthCats().some(c => typeof cfg.budgets[c] === "number")
-    ? `<div class="bsum${needAll > capH ? " over" : ""}" title="${esc(L("oSummary", phase === "future" ? wd.total : wdLeft, capH, fmt(Math.round(needAll * 10) / 10), needAll > capH))}">${L("sSummary", fmt(Math.round(needAll * 10) / 10), capH, phase === "future" ? wd.total : wdLeft)}</div>` : "";
+    ? `<div class="bsum${needAll > capH ? " over" : ""}" title="${esc(L("oSummary", phase === "future" ? fmt(wd.total) : wdLeft, fmt(capH), fmt(needAll), needAll > capH))}">${L("sSummary", fmt(needAll), fmt(capH), phase === "future" ? fmt(wd.total) : wdLeft)}</div>` : "";
   const open = earliestOpen().slice(0,7);
   if (closed){
     $("#budList").innerHTML = (list ? list + legend : `<div class="empty" style="border:0">${L("noCatsUsed", monthName(M))}</div>`) +
