@@ -623,6 +623,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
           <label class="setting"><span data-i18n="dayEnd">Workday ends at</span> <input class="tm" id="dayEnd" inputmode="numeric"></label>
           <label class="setting"><span data-i18n="breakMin">Break (minutes)</span> <input type="number" id="breakMin" min="0" step="5"></label>
           <label class="setting"><span data-i18n="lunchAt">Break reminder at</span> <input class="tm" id="lunchAt" inputmode="numeric"></label>
+          <label class="setting"><span data-i18n="editPastOpt">Allow editing previous months</span> <input type="checkbox" id="editPast"></label>
           <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
         </div>
       </div>
@@ -716,7 +717,7 @@ function armed(btn, label = L("delQ")){
 }
 
 /* state */
-function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", notify:false} }; }
+function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", notify:false, editPast:false} }; }
 function fromV1(o){
   const s = defaults();
   s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
@@ -837,7 +838,7 @@ const I18N = {
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. 休憩 is built in and always available.",
   newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
-  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
+  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", editPastOpt: "Allow editing previous months", tEditPastOn: "Previous months can now be edited.", tEditPastOff: "Previous months are read-only again after the 7th.", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
   prevWeek: "Previous week", nextWeek: "Next week", today: "Today",
@@ -927,7 +928,7 @@ const I18N = {
   budgetLead: "今月使うカテゴリと予算。", allCats: "すべてのカテゴリ",
   allCatsHint: "マスター一覧。ここで名前を変えると全ての月に反映されます。休憩は組み込みで常に使えます。",
   newCat: "新しいカテゴリ", newCatName: "新しいカテゴリ名", add: "追加", settings: "設定", settingsHint: "予算の計算と、終了時刻のない記録に使います。",
-  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", tdOpenN: n => `未完了 ${n}件`, notifyOpt: "デスクトップ通知（休憩リマインド・退勤）", notifyOut: t => `${t}です。帰りましょう！`, notifyOnMsg: "通知をオンにしました。", tNotifyDenied: "ブラウザで通知がブロックされています。このページで許可してからもう一度お試しください。", tNotifyNo: "このブラウザは通知に対応していません。", tlFill: "記録する", trimBtn: "次の開始時刻に合わせる", tTrimmed: n => `${n}件の重なりを調整しました`, keyDay: "日", keyWeek: "週", keyToday: "今日", keyNew: "新規", keyBreak: "休憩", keySearch: "検索", tOnBreak: "すでに休憩中です。", tBreakStarted: t => `${t}から休憩を開始しました`, sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
+  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", editPastOpt: "過去の月の編集を許可", tEditPastOn: "過去の月を編集できるようになりました。", tEditPastOff: "翌月8日以降の月は再び編集できません。", tdOpenN: n => `未完了 ${n}件`, notifyOpt: "デスクトップ通知（休憩リマインド・退勤）", notifyOut: t => `${t}です。帰りましょう！`, notifyOnMsg: "通知をオンにしました。", tNotifyDenied: "ブラウザで通知がブロックされています。このページで許可してからもう一度お試しください。", tNotifyNo: "このブラウザは通知に対応していません。", tlFill: "記録する", trimBtn: "次の開始時刻に合わせる", tTrimmed: n => `${n}件の重なりを調整しました`, keyDay: "日", keyWeek: "週", keyToday: "今日", keyNew: "新規", keyBreak: "休憩", keySearch: "検索", tOnBreak: "すでに休憩中です。", tBreakStarted: t => `${t}から休憩を開始しました`, sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
   dayTitle: "日別の時間", dayLead: "タイムシートとの照合にご利用ください。", taskTitle: "チケット別の時間", taskLead: "チケット管理システムと照合してください。",
   jiraHint: "チケット管理システムと照合してください。",
   prevWeek: "前の週", nextWeek: "次の週", today: "今日",
@@ -1014,7 +1015,8 @@ const dayRange = (a, b) => { const x = dObj(a), y = dObj(b);
 /* A month closes for new entries after the 7th of the following month (October closes at the start of 8 November). */
 const LOCK_DAY = 7;
 const closesOn = m => `${shiftMonth(m,1)}-${pad(LOCK_DAY+1)}`;
-const isClosed = m => today() >= closesOn(m);
+const isLocked = m => today() >= closesOn(m);   // past the 7th of the next month
+const isClosed = m => !S.settings.editPast && isLocked(m);   // ...unless "allow editing previous months" is on
 const earliestOpen = () => { const t = today(); return (+t.slice(8) <= LOCK_DAY ? shiftMonth(t.slice(0,7),-1) : t.slice(0,7)) + "-01"; };
 const fmtDay = iso => { const d = dObj(iso); return isJa() ? `${d.getMonth()+1}月${d.getDate()}日` : `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
 
@@ -1096,7 +1098,7 @@ const workAnyway = new Set();
 const isRestDay = d => !workAnyway.has(d) && (isDayOff(d) || (!!holidayName(d) && !S.entries.some(e => e.date === d)));
 /* Weekdays in an open month, before today, with nothing logged (holidays and days off excluded). */
 function missingDays(m){
-  if (isClosed(m) || m > today().slice(0,7)) return [];
+  if (isLocked(m) || m > today().slice(0,7)) return [];
   const out = [];
   for (let d = m + "-01"; d.startsWith(m) && d < today(); d = addDays(d, 1))
     if (!isWeekend(d) && !holidayName(d) && !isDayOff(d) && !S.entries.some(e => e.date === d)) out.push(d);
@@ -1394,7 +1396,7 @@ function renderLog(){
   else if (rest) $("#closedBar").innerHTML = isDayOff(D)
     ? `<button class="btn quiet" data-dayon="${D}">${L("notDayOff")}</button><button class="btn quiet" data-workanyway="${D}">${L("logAnyway")}</button>`   // the day card already says "Day off"
     : `<button class="btn quiet" data-workanyway="${D}">${L("logAnyway")}</button>`;     // …and names the holiday
-  form.date.min = earliestOpen();
+  form.date.min = S.settings.editPast ? "" : earliestOpen();
 
   const f = $("#addForm"), keep = f.category.value, allCats = [...cats, BREAK, LEAVE];
   f.category.outerHTML = catSelect(allCats.includes(keep) ? keep : allCats[0], `name="category" aria-label="${L("category")}" data-key="add:cat"`);
@@ -1563,6 +1565,7 @@ function renderBudget(){
   $("#hpm").value = S.settings.hpm; $("#thr").value = S.settings.threshold;
   $("#dayEnd").value = S.settings.dayEnd; $("#dayEnd").dataset.prev = S.settings.dayEnd;
   $("#dayStart").value = S.settings.dayStart; $("#dayStart").dataset.prev = S.settings.dayStart; $("#breakMin").value = S.settings.breakMin;
+  $("#editPast").checked = !!S.settings.editPast;
   $("#notifyOn").checked = !!S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
   $("#lunchAt").value = S.settings.lunchAt; $("#lunchAt").dataset.prev = S.settings.lunchAt;
 }
@@ -2218,6 +2221,7 @@ $("#hpm").onchange = e => { const v = +e.target.value; if (!(v > 0)){ toast(L("t
 $("#thr").onchange = e => { const v = +e.target.value; if (!(v >= 0) || e.target.value === ""){ toast(L("tThr")); } else S.settings.threshold = v; save(); later(); };
 $("#dayStart").addEventListener("change", e => { if (toMin(e.target.value) >= workEnd()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayStart; return; } S.settings.dayStart = e.target.value; save(); later(); });
 $("#dayEnd").addEventListener("change", e => { if (toMin(e.target.value) <= workStart()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayEnd; return; } S.settings.dayEnd = e.target.value; save(); later(); });
+$("#editPast").addEventListener("change", e => { S.settings.editPast = e.target.checked; save(); render(); toast(L(e.target.checked ? "tEditPastOn" : "tEditPastOff")); });
 $("#notifyOn").addEventListener("change", async e => {
   if (!e.target.checked){ S.settings.notify = false; save(); return; }
   if (typeof Notification === "undefined"){ e.target.checked = false; toast(L("tNotifyNo")); return; }
