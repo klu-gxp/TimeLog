@@ -34,8 +34,12 @@ Everything is stored in your browser's local storage, so it stays on this device
 - **Tab title:** while an entry is running, the browser tab shows how long it has been going, such as `● 1:23 Unit testing` (the category if there is no task). Otherwise it shows the app name.
 - **Day card:** a timeline bar for the day and the hours so far. When you have worked past the standard day, a tilted red `OT +2.5h` stamp (残 in the Japanese UI) appears in the bottom right corner of the card, and may overlap other items. Full days off fill the whole bar, with no summary line.
 - **Categories on the day card:** below the bar, each category used that day is listed with its total time, largest first. Pointing at (or tabbing to) a category highlights where it sits on the bar and dims the rest. Click it to keep the highlight, and click again to clear it. Uncategorised time is listed in red as None.
-- **Side column:** the day card, a countdown to the next day off (a weekday holiday or Leave), the notes for the day, and a to-do list with deadlines. Click the to-do list's header to fold it away; it shows the count of open and overdue items and remembers whether you left it open. The month's totals and budgets are in the By month tab.
+- **Side column:** the day card, a countdown to the next day off (a weekday holiday or Leave), the notes for the day, and a to-do list with deadlines. The to-do list starts folded, showing the count of open and overdue items. Click its header to open it; it remembers whether you left it open. The month's totals and budgets are in the By month tab.
 - **Leave:** add a full day, morning or afternoon off in one click. These are sized from your workday settings.
+
+### Changing the month
+
+There is no month switcher in the header. The Budget and By month pages each have a `‹ November 2026 ›` switcher at the top, and on Budget, By month and By year the `←` and `→` keys change the month (the year on By year) when you are not typing in a field. On the Log tab the arrows step through days, and stepping past the start or end of a month moves to the neighbouring month.
 
 ### Budget
 - Plan hours per category in person-months (PM). The row shows used hours, the pace to month end, and either **On track** or **Can't finish**, with the hours a day you would need.

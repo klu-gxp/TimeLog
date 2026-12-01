@@ -40,6 +40,7 @@ header{position:sticky;top:0;z-index:10;background:var(--sheet);border-bottom:1p
 .monthnav{display:flex;align-items:center;gap:2px}
 .monthnav button{border:1px solid var(--line);background:var(--sheet);width:28px;height:28px;border-radius:5px;cursor:pointer;color:var(--muted)}
 .monthnav button:hover{color:var(--ink);border-color:var(--muted)}
+.pagenav{margin:0 0 14px}
 .monthnav b{min-width:124px;text-align:center;font-weight:650}
 .tabs{display:flex;align-self:stretch}
 .tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:0 12px;cursor:pointer;color:var(--muted);font-weight:600}
@@ -544,11 +545,6 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
 <header>
   <div class="bar">
     <div class="brand">Time Log</div>
-    <div class="monthnav">
-      <button id="prevM" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button>
-      <b id="monthLabel"></b>
-      <button id="nextM" aria-label="Next month" data-i18n-aria="nextMonth">›</button>
-    </div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-v="log" aria-selected="true" data-i18n="tabLog">Log</button>
       <button role="tab" data-v="budget" aria-selected="false" data-i18n="tabBudget">Budget</button>
@@ -602,9 +598,9 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
   </section>
 
   <section class="view" id="v-budget" hidden>
+    <div class="monthnav pagenav"><button data-mstep="-1" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button><b data-mlabel></b><button data-mstep="1" aria-label="Next month" data-i18n-aria="nextMonth">›</button></div>
     <div class="cols">
       <div>
-        <h2 class="sec" id="budTitle"></h2>
         <p class="lead" data-i18n="budgetLead">Categories used this month and their budgets.</p>
         <div class="sheet" id="budList"></div>
       </div>
@@ -634,6 +630,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
   </section>
 
   <section class="view" id="v-day" hidden>
+    <div class="monthnav pagenav"><button data-mstep="-1" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button><b data-mlabel></b><button data-mstep="1" aria-label="Next month" data-i18n-aria="nextMonth">›</button></div>
     <h2 class="sec" data-i18n="dayTitle">Hours by day</h2>
     <p class="lead" data-i18n="dayLead">Use this to reconcile with your timesheet.</p>
     <div id="monthSum"></div>
@@ -1211,7 +1208,7 @@ function todoCard(){
           <span class="xw"><button class="x" data-tddel="${t.id}" data-key="td:${t.id}:del" aria-label="${esc(L("deleteX", t.text))}">×</button></span>
         </div>
       </div></li>`; };
-  const overdue = open.filter(t => t.due && t.due < today()).length, tdOpen = (S.ui || {}).todoOpen !== false;
+  const overdue = open.filter(t => t.due && t.due < today()).length, tdOpen = (S.ui || {}).todoOpen === true;   // folded unless you opened it
   return `<section class="panel todo-card">
     <button class="tdfold" data-tdfold aria-expanded="${tdOpen}"><span class="rl">${L("tdTitle")}</span><span class="tdsum">${L("tdOpenN", open.length)}${overdue ? ` · <span class="tdover">${L("tdOverdueN", overdue)}</span>` : ""} ${tdOpen ? "▾" : "▸"}</span></button>
     ${tdOpen ? `<form class="tdadd" id="todoAdd" autocomplete="off">
@@ -1476,7 +1473,6 @@ function forecast(usedH, budgetH, elapsed, remaining){
 function renderBudget(){
   const rows = monthRows(), cfg = monthCfg(), hpm = +S.settings.hpm || 160, thr = +S.settings.threshold || 0;
   const closed = isClosed(M);   // same rule as the Log: after the 7th of the next month nothing in this month's budget can change
-  $("#budTitle").textContent = monthName(M);
   const wd = monthWorkdays(M), wdLeft = fmt(Math.round(wd.remaining * 10) / 10), phase = M < today().slice(0,7) ? "past" : M > today().slice(0,7) ? "future" : "now";
   const outlookLine = (usedH, budgetH, hpm, thr) => {
     const f = forecast(usedH, budgetH, phase === "future" ? 0 : wd.elapsed, phase === "past" ? 0 : wd.remaining);
@@ -1831,7 +1827,7 @@ function render(){
   const key = document.activeElement?.dataset?.key;
   applyStatic();
   renderBackupBar(); renderPgBar(); updateTitle();
-  $("#monthLabel").textContent = monthName(M);
+  document.querySelectorAll("[data-mlabel]").forEach(el => el.textContent = monthName(M));
   if (view === "log") renderLog();
   if (view === "budget") renderBudget();
   if (view === "day"){ renderMonthSum(); renderPivot(); renderJira(); }
@@ -1879,8 +1875,9 @@ document.addEventListener("keydown", ev => {
 /* nav */
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => go(b.dataset.v));
 const toEnd = () => { if (view === "log") window.scrollTo(0, document.documentElement.scrollHeight); };
-$("#prevM").onclick = () => { M = shiftMonth(M,-1); D = null; render(); toEnd(); };
-$("#nextM").onclick = () => { M = shiftMonth(M,1); D = null; render(); toEnd(); };
+const stepMonth = k => { M = shiftMonth(M, k); D = null; render(); };
+const stepYear = k => { Y += k; render(); };
+document.addEventListener("click", ev => { const b = ev.target.closest?.("[data-mstep]"); if (b) stepMonth(+b.dataset.mstep); });
 /* jump from a warning to the entry and the field that needs fixing */
 function jumpTo(id, field){
   const e = S.entries.find(x => x.id === id); if (!e) return;
@@ -1933,9 +1930,13 @@ function stepDay(n){
   selectDay(d);
 }
 document.addEventListener("keydown", ev => {
-  if (view !== "log" || ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.isComposing) return;
   if (ev.target.closest?.("input, select, textarea, [contenteditable]")) return;
   const k = ev.key;
+  if (view !== "log"){   // Budget, By month and By year: the arrows change the month (the year on By year)
+    if ((k === "ArrowLeft" || k === "ArrowRight") && (view === "budget" || view === "day" || view === "year")){ ev.preventDefault(); (view === "year" ? stepYear : stepMonth)(k === "ArrowLeft" ? -1 : 1); }
+    return;
+  }
   if (k === "ArrowLeft" || k === "ArrowRight"){ ev.preventDefault(); ev.shiftKey ? selectDay(addDays(D, k === "ArrowLeft" ? -7 : 7)) : stepDay(k === "ArrowLeft" ? -1 : 1); }
   else if (k === "t" || k === "T"){ ev.preventDefault(); selectDay(today()); }
   else if (k === "n" || k === "N"){ if (!form.hidden){ ev.preventDefault(); form.task.focus(); } }
@@ -2302,7 +2303,7 @@ $("#rail").addEventListener("click", ev => { const c = hlCat(ev); if (c === null
 let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderPgBar, 200); });
 $("#rail").addEventListener("click", ev => {
   if (!ev.target.closest("[data-tdfold]")) return;
-  (S.ui ||= {}).todoOpen = (S.ui.todoOpen === false); save(); renderRail();
+  (S.ui ||= {}).todoOpen = !S.ui.todoOpen; save(); renderRail();
 });
 $("#otBtn").addEventListener("click", () => { S.otDay = S.otDay === today() ? "" : today(); save(); renderPgBar(); });
 $("#lunchBar").addEventListener("click", ev => {
