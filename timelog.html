@@ -427,6 +427,16 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important}
 .addrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--soft);border-top:1px solid var(--line)}
 .addrow select{flex:1;min-width:140px}
 .side{display:flex;flex-direction:column;gap:16px}
+.msum{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0 0 16px;display:grid;gap:12px}
+.msum .mt{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px}
+.msum .mt .otm,.msum .mt .otm b{color:var(--warn)}
+.msum .mb{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 22px}
+.msum .rb{display:flex;flex-direction:column;gap:5px}
+.msum .rbt{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.msum .rbt .over{color:var(--bad);font-weight:600}
+.msum .linkbtn{justify-self:start}
+.tdfold{display:flex;justify-content:space-between;align-items:baseline;width:100%;border:0;background:none;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left;gap:8px}
+.tdfold .tdsum{color:var(--muted);font-size:13px;font-weight:400}
 .panel{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px}
 .panel h3{margin:0 0 2px;font-size:14px;font-weight:700}
 .panel p.hint{margin:0 0 10px;color:var(--muted);font-size:13px}
@@ -617,6 +627,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
           <label class="setting"><span data-i18n="dayEnd">Workday ends at</span> <input class="tm" id="dayEnd" inputmode="numeric"></label>
           <label class="setting"><span data-i18n="breakMin">Break (minutes)</span> <input type="number" id="breakMin" min="0" step="5"></label>
           <label class="setting"><span data-i18n="lunchAt">Break reminder at</span> <input class="tm" id="lunchAt" inputmode="numeric"></label>
+          <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
         </div>
       </div>
     </div>
@@ -625,6 +636,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
   <section class="view" id="v-day" hidden>
     <h2 class="sec" data-i18n="dayTitle">Hours by day</h2>
     <p class="lead" data-i18n="dayLead">Use this to reconcile with your timesheet.</p>
+    <div id="monthSum"></div>
     <div id="pivot"></div>
     <h2 class="sec" style="margin-top:32px" data-i18n="taskTitle">Hours by ticket</h2>
     <p class="lead" data-i18n="taskLead">Check these against your ticket system.</p>
@@ -707,7 +719,7 @@ function armed(btn, label = L("delQ")){
 }
 
 /* state */
-function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30"} }; }
+function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", notify:false} }; }
 function fromV1(o){
   const s = defaults();
   s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
@@ -828,7 +840,7 @@ const I18N = {
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. 休憩 is built in and always available.",
   newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
-  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
+  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
   prevWeek: "Previous week", nextWeek: "Next week", today: "Today",
@@ -918,7 +930,7 @@ const I18N = {
   budgetLead: "今月使うカテゴリと予算。", allCats: "すべてのカテゴリ",
   allCatsHint: "マスター一覧。ここで名前を変えると全ての月に反映されます。休憩は組み込みで常に使えます。",
   newCat: "新しいカテゴリ", newCatName: "新しいカテゴリ名", add: "追加", settings: "設定", settingsHint: "予算の計算と、終了時刻のない記録に使います。",
-  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", tlFill: "記録する", trimBtn: "次の開始時刻に合わせる", tTrimmed: n => `${n}件の重なりを調整しました`, keyDay: "日", keyWeek: "週", keyToday: "今日", keyNew: "新規", keyBreak: "休憩", keySearch: "検索", tOnBreak: "すでに休憩中です。", tBreakStarted: t => `${t}から休憩を開始しました`, sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
+  hpm: "1人月あたりの時間", thr: "予算残りの警告（人月）", dayStart: "始業時刻", dayEnd: "終業時刻", breakMin: "休憩（分）", tdOpenN: n => `未完了 ${n}件`, notifyOpt: "デスクトップ通知（休憩リマインド・退勤）", notifyOut: t => `${t}です。帰りましょう！`, notifyOnMsg: "通知をオンにしました。", tNotifyDenied: "ブラウザで通知がブロックされています。このページで許可してからもう一度お試しください。", tNotifyNo: "このブラウザは通知に対応していません。", tlFill: "記録する", trimBtn: "次の開始時刻に合わせる", tTrimmed: n => `${n}件の重なりを調整しました`, keyDay: "日", keyWeek: "週", keyToday: "今日", keyNew: "新規", keyBreak: "休憩", keySearch: "検索", tOnBreak: "すでに休憩中です。", tBreakStarted: t => `${t}から休憩を開始しました`, sodChk: "ここから始業", sodTitle: "この記録の開始時刻を、通常の始業時刻の代わりにその日の始業時刻として使います。タイムライン、次の開始時刻、リマインドはここから数えます。", sodOff: t => `始業時刻を${t}にする`, sodOn: t => `始業時刻: ${t} · 解除`, hlTitle: "タイムラインで強調", contTitle: "今から続ける", tContinued: (n, t) => `${n ? n + "を" : ""}${t}から再開しました`, lunchAt: "休憩リマインド", tLunchRange: "休憩リマインドは始業と終業の間に設定してください。", tWorkdayOrder: "終業時刻は始業時刻より後にしてください。", tBreak: "休憩は0以上で、勤務時間より短くしてください。", reqJira: "チケット番号", reqJiraTitle: "このカテゴリの記録にはチケット番号が必要です",
   dayTitle: "日別の時間", dayLead: "タイムシートとの照合にご利用ください。", taskTitle: "チケット別の時間", taskLead: "チケット管理システムと照合してください。",
   jiraHint: "チケット管理システムと照合してください。",
   prevWeek: "前の週", nextWeek: "次の週", today: "今日",
@@ -1199,10 +1211,10 @@ function todoCard(){
           <span class="xw"><button class="x" data-tddel="${t.id}" data-key="td:${t.id}:del" aria-label="${esc(L("deleteX", t.text))}">×</button></span>
         </div>
       </div></li>`; };
-  const overdue = open.filter(t => t.due && t.due < today()).length;
+  const overdue = open.filter(t => t.due && t.due < today()).length, tdOpen = (S.ui || {}).todoOpen !== false;
   return `<section class="panel todo-card">
-    <div class="tdhead"><span class="rl">${L("tdTitle")}</span>${overdue ? `<span class="tdover">${L("tdOverdueN", overdue)}</span>` : ""}</div>
-    <form class="tdadd" id="todoAdd" autocomplete="off">
+    <button class="tdfold" data-tdfold aria-expanded="${tdOpen}"><span class="rl">${L("tdTitle")}</span><span class="tdsum">${L("tdOpenN", open.length)}${overdue ? ` · <span class="tdover">${L("tdOverdueN", overdue)}</span>` : ""} ${tdOpen ? "▾" : "▸"}</span></button>
+    ${tdOpen ? `<form class="tdadd" id="todoAdd" autocomplete="off">
       <input name="text" placeholder="${esc(L("tdPh"))}" aria-label="${esc(L("tdPh"))}" data-key="td:new">
       <div class="tdaddmeta">
         <select name="category" aria-label="${L("category")}" data-key="td:newcat"><option value="">${L("noCategory")}</option>${cats.map(c => `<option>${esc(c)}</option>`).join("")}</select>
@@ -1212,7 +1224,7 @@ function todoCard(){
     </form>
     ${open.length ? `<ul class="tdlist">${open.map(item).join("")}</ul>` : `<p class="hint">${L("tdEmpty")}</p>`}
     ${done.length ? `<button class="linkbtn tdtoggle" data-tdshow>${showDone ? L("tdHideDone") : L("tdShowDone", done.length)}</button>` : ""}
-    ${showDone && done.length ? `<ul class="tdlist donelist">${done.map(item).join("")}</ul>` : ""}
+    ${showDone && done.length ? `<ul class="tdlist donelist">${done.map(item).join("")}</ul>` : ""}` : ""}
   </section>`;
 }
 /* the date input is invisible and covers the whole chip: open its picker on any click, not just on the native icon */
@@ -1301,8 +1313,7 @@ function dayCardHTML(){
   let status = "";
   if (isToday){
     const live = day.find(e => e._live), lastEnd = day.length ? Math.max(...day.map(e => e._end)) : null;
-    if (live) status = `<button class="tlrun${live.category ? "" : " nocat"}" data-jump="${live.id}" data-field="${live.category ? "task" : "category"}">
-      <span class="dot"></span><span>${L("tlRunning", live.start, fmtDur(nm - toMin(live.start)))}</span>${live.category ? `<span class="tag" style="--c:${colorOf(live.category)}">${esc(live.category)}</span>` : `<b>${L("tlNoCat")}</b>`}</button>`;
+    if (live) status = "";
     else if (during && nm >= from && !isRestDay(D)) status = day.length && lastEnd < nm ? `<button class="tlgap act" data-fillgap="${lastEnd}">${L("tlGap", minToT(lastEnd))} · <b>${L("tlFill")}</b></button>` : !day.length ? `<div class="tlgap">${L("tlNone")}</div>` : "";
   }
   // no summary line for break or leave (they are in the category list); a holiday or weekend shows its name. Overtime is a stamp.
@@ -1336,11 +1347,6 @@ function renderRail(){
   const rows = monthRows(), cfg = monthCfg(), hpm = +S.settings.hpm || 160;
   const day = dayRows(D), dt = dObj(D);
   const work = sumH(day.filter(isWork)), brk = sumH(day.filter(e => e.category === BREAK)), lv = sumH(day.filter(e => e.category === LEAVE));
-  const budgets = monthCats().filter(c => typeof cfg.budgets[c] === "number").map(c => {
-    const hrs = sumMin(rows.filter(e => e.category === c)) / 60, bud = cfg.budgets[c] * hpm, left = bud - hrs, over = r2(left) < 0;
-    return `<div class="rb"><div class="rbt"><b>${esc(c)}</b><span class="${over ? "over" : ""}">${over ? L("budOver", fmt(-left), fmt(bud)) : L("budLeft", fmt(left), fmt(bud))}</span></div>
-      <div class="meter ${over ? "over" : ""}" style="--c:${colorOf(c)}"><i style="width:${bud ? Math.min(100, hrs / bud * 100) : 100}%"></i></div></div>`;
-  }).join("");
   const none = sumH(rows.filter(e => !e.category));
   const firstNone = rows.find(e => !e.category);
   const nb = nextBreak(), nbd = nb && dObj(nb.date);
@@ -1356,15 +1362,6 @@ function renderRail(){
     </section>`;
   // The day card fits the day: hours on a workday; a plain label on days you aren't expected to work.
   $("#rail").innerHTML = dayCardHTML() + `
-    <section class="panel">
-      <div class="rhead"><span class="rl">${esc(L("budgetsOf", monthName(M)))}</span><button class="linkbtn" data-go="budget">${L("openBudget")}</button></div>
-      ${budgets || `<p class="hint">${L("noBudgets")} <button class="linkbtn" data-go="budget">${L("setBudgets")}</button></p>`}
-      <div class="rtot"><span>${L("monthWorked")}</span><b>${fmt(sumH(rows.filter(isWork)))}h</b></div>
-      ${(() => { const days = [...new Set(rows.map(e => e.date))], ot = r2(days.reduce((s, d) => s + overtimeMin(d), 0) / 60), n = days.filter(d => overtimeOf(d) > 0).length;
-        return ot > 0 ? `<div class="rtot sub otm"><span>${L("monthOT")}</span><b>${L("monthOTVal", fmt(ot), n)}</b></div>` : ""; })()}
-      ${rows.some(e => e.category === LEAVE) ? (() => { const h = sumH(rows.filter(e => e.category === LEAVE));
-        return `<div class="rtot sub"><span>${L("dayOffTotal")}</span><b>${L("dayOffVal", fmt(h), fmt(r2(h / (dayH() || 8))))}</b></div>`; })() : ""}
-    </section>
     ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + countdown + notesCard() + todoCard(); applyHL();   // countdown, the day's notes, then the to-do list at the very bottom
 }
 
@@ -1570,10 +1567,26 @@ function renderBudget(){
   $("#hpm").value = S.settings.hpm; $("#thr").value = S.settings.threshold;
   $("#dayEnd").value = S.settings.dayEnd; $("#dayEnd").dataset.prev = S.settings.dayEnd;
   $("#dayStart").value = S.settings.dayStart; $("#dayStart").dataset.prev = S.settings.dayStart; $("#breakMin").value = S.settings.breakMin;
+  $("#notifyOn").checked = !!S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
   $("#lunchAt").value = S.settings.lunchAt; $("#lunchAt").dataset.prev = S.settings.lunchAt;
 }
 
 /* by day */
+/* the month's totals and budgets (moved here from the Log tab's side column) */
+function renderMonthSum(){
+  const rows = monthRows(), cfg = monthCfg(), hpm = +S.settings.hpm || 160;
+  const workH = sumH(rows.filter(isWork)), lvH = sumH(rows.filter(e => e.category === LEAVE));
+  const days = [...new Set(rows.map(e => e.date))], ot = r2(days.reduce((s, d) => s + overtimeMin(d), 0) / 60), n = days.filter(d => overtimeMin(d) > 0).length;
+  const totals = [`<span>${L("monthWorked")} <b>${fmt(workH)}h</b> ${pmOf(workH)}</span>`,
+    ot > 0 ? `<span class="otm">${L("monthOT")} <b>${L("monthOTVal", fmt(ot), n)}</b></span>` : "",
+    lvH ? `<span>${L("dayOffTotal")} <b>${L("dayOffVal", fmt(lvH), fmt(r2(lvH / stdH())))}</b></span>` : ""].filter(Boolean).join("");
+  const budgets = monthCats().filter(c => typeof cfg.budgets[c] === "number").map(c => {
+    const hrs = sumMin(rows.filter(e => e.category === c)) / 60, bud = cfg.budgets[c] * hpm, left = bud - hrs, over = r2(left) < 0;
+    return `<div class="rb"><div class="rbt"><b>${esc(c)}</b><span class="${over ? "over" : ""}">${over ? L("budOver", fmt(-left), fmt(bud)) : L("budLeft", fmt(left), fmt(bud))}</span></div>
+      <div class="meter ${over ? "over" : ""}" style="--c:${colorOf(c)}"><i style="width:${bud ? Math.min(100, hrs / bud * 100) : 100}%"></i></div></div>`;
+  }).join("");
+  $("#monthSum").innerHTML = rows.length || budgets ? `<div class="msum"><div class="mt">${totals}</div>${budgets ? `<div class="mb">${budgets}</div>` : ""}<button class="linkbtn" data-go="budget">${L("openBudget")}</button></div>` : "";
+}
 const pmOf = h => `<span class="pm">(${fmt(r2(h / (+S.settings.hpm || 160)))} PM)</span>`;   // hours as person-months
 function renderPivot(){
   const rows = monthRows();
@@ -1681,6 +1694,14 @@ function renderWall(on, mins, ot){
     + `<div style="position:absolute;inset:0;opacity:.75">${STAMPS.slice(0, n).map(t => `<span class="stamp" style="left:${t.x}%;top:${t.y}%;font-size:${t.f}vmin;transform:translate(-50%,-50%) rotate(${t.a}deg)">${word}</span>`).join("")}</div>`;
   b.textContent = ot ? L("otUndo") : L("otBtn");
 }
+/* system notifications: each one is sent once a day, and only close to its moment (not when you open the app hours later) */
+function notifyOnce(key, body){
+  if (!S.settings.notify || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const t = today(); if (!S.notified || S.notified.day !== t) S.notified = { day: t, sent: [] };
+  if (S.notified.sent.includes(key)) return;
+  S.notified.sent.push(key); save();
+  try { new Notification(BASE_TITLE, { body, tag: "timelog-" + key }); } catch {}
+}
 function renderPgBar(){
   const bar = $("#pgBar"), t = today(), nm = nowMin();
   const todays = S.entries.filter(e => e.date === t), end = dayEndOf(t);   // the workday end moves with when the day started
@@ -1688,12 +1709,16 @@ function renderPgBar(){
   // the break reminder time moves with when you started: starting an hour late or early shifts it by that hour
   const lunchFrom = lunchAt() + (todays.length ? firstStartOf(t) - workStart() : 0);
   const lunchDue = workday && !over && nm >= lunchFrom && !todays.some(e => e.category === BREAK || e.category === LEAVE);
+  if (workday && over && nm - end <= 10) notifyOnce("out", L("notifyOut", minToT(end)) + (askPg ? " " + L("pgRegister") : ""));
   const lb = $("#lunchBar");
   lb.hidden = !lunchDue;
   if (lunchDue){
     const hard = nm >= lunchFrom + 60, first = todays.length ? Math.min(...todays.map(e => toMin(e.start))) : null;
     lb.className = "infobar nudge" + (hard ? " hard" : "");
-    lb.innerHTML = `<span>${L(hard ? "lunchBar2" : "lunchBar1", first === null ? "" : fmtDur(Math.max(0, nm - first)))}</span><button class="btn quiet" data-startbreak>${L("lunchStart")}</button>`;
+    const msg = L(hard ? "lunchBar2" : "lunchBar1", first === null ? "" : fmtDur(Math.max(0, nm - first)));
+    lb.innerHTML = `<span>${msg}</span><button class="btn quiet" data-startbreak>${L("lunchStart")}</button>`;
+    if (nm - lunchFrom <= 10) notifyOnce("lunch", msg);
+    if (hard && nm - (lunchFrom + 60) <= 10) notifyOnce("lunchHard", msg);
   }
   if (dayRows(t).some(e => e._now && e.category === BREAK)) renderBreakWall();   // on a break right now: a calm wallpaper instead
   else if (lunchDue) renderLunchWall(nm, lunchFrom);
@@ -1809,7 +1834,7 @@ function render(){
   $("#monthLabel").textContent = monthName(M);
   if (view === "log") renderLog();
   if (view === "budget") renderBudget();
-  if (view === "day"){ renderPivot(); renderJira(); }
+  if (view === "day"){ renderMonthSum(); renderPivot(); renderJira(); }
   if (view === "year") renderYear();
   if (view === "search") renderSearch();
   if (key){ const el = document.querySelector(`[data-key="${CSS.escape(key)}"]`); if (el && el !== document.activeElement) el.focus({preventScroll:true}); }
@@ -2192,6 +2217,14 @@ $("#hpm").onchange = e => { const v = +e.target.value; if (!(v > 0)){ toast(L("t
 $("#thr").onchange = e => { const v = +e.target.value; if (!(v >= 0) || e.target.value === ""){ toast(L("tThr")); } else S.settings.threshold = v; save(); later(); };
 $("#dayStart").addEventListener("change", e => { if (toMin(e.target.value) >= workEnd()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayStart; return; } S.settings.dayStart = e.target.value; save(); later(); });
 $("#dayEnd").addEventListener("change", e => { if (toMin(e.target.value) <= workStart()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayEnd; return; } S.settings.dayEnd = e.target.value; save(); later(); });
+$("#notifyOn").addEventListener("change", async e => {
+  if (!e.target.checked){ S.settings.notify = false; save(); return; }
+  if (typeof Notification === "undefined"){ e.target.checked = false; toast(L("tNotifyNo")); return; }
+  const p = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (p !== "granted"){ e.target.checked = false; toast(L("tNotifyDenied")); return; }
+  S.settings.notify = true; save();
+  try { new Notification(BASE_TITLE, { body: L("notifyOnMsg") }); } catch {}
+});
 $("#lunchAt").addEventListener("change", e => { const m = toMin(e.target.value); if (m < workStart() || m >= workEnd()){ toast(L("tLunchRange")); e.target.value = S.settings.lunchAt; return; } S.settings.lunchAt = e.target.value; save(); later(); });
 $("#breakMin").addEventListener("change", e => { const v = Math.round(+e.target.value); if (e.target.value === "" || !(v >= 0) || v >= workEnd() - workStart()){ toast(L("tBreak")); e.target.value = S.settings.breakMin; return; } S.settings.breakMin = v; save(); later(); });
 
@@ -2267,6 +2300,10 @@ for (const [on, off] of [["mouseover", "mouseout"], ["focusin", "focusout"]]){
 }
 $("#rail").addEventListener("click", ev => { const c = hlCat(ev); if (c === null) return; HL_PIN = HL_PIN === c ? null : c; applyHL(); });
 let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderPgBar, 200); });
+$("#rail").addEventListener("click", ev => {
+  if (!ev.target.closest("[data-tdfold]")) return;
+  (S.ui ||= {}).todoOpen = (S.ui.todoOpen === false); save(); renderRail();
+});
 $("#otBtn").addEventListener("click", () => { S.otDay = S.otDay === today() ? "" : today(); save(); renderPgBar(); });
 $("#lunchBar").addEventListener("click", ev => {
   if (!ev.target.closest("[data-startbreak]")) return;
