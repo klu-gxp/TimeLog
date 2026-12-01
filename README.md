@@ -57,7 +57,7 @@ There is no month switcher in the header. The Budget and By month pages each hav
 - **Hours by ticket:** grouped by category, one row per ticket with its hours. Each category that requires a ticket # gets a red "No ticket" row for entries missing one. Use it to compare against your ticket system.
 
 ### By year
-- Twelve small calendars shaded by hours worked, with days off and holidays marked. A day with overtime gets a small tilted red `OT` stamp (残 in the Japanese UI) that gets stronger the more overtime there is. Hover a day for the exact hours.
+- Twelve small calendars shaded by hours worked. A public holiday shows 祝 instead of its date (`H` in `timelog_en.html`); hover it for the date, hours and holiday name. A day with overtime gets a small tilted red `OT` stamp (残 in the Japanese UI) that gets stronger the more overtime there is. Hover a day for the exact hours.
 - Click a month heading to open it in **By month**. Click a day to open it in **Log**.
 
 Press `/` to search every month.
