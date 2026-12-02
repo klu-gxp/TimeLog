@@ -136,6 +136,7 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 #taikin{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #taikin .big{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-around;font-family:var(--display);font-size:min(34vw,62vh);line-height:1;font-weight:500;color:var(--accent)}
 #taikin .tiles{position:absolute;inset:0}
+#taikin .row{position:absolute;left:-10%;width:120%;white-space:nowrap;font-family:var(--display);font-weight:500;line-height:1;color:var(--accent)}
 #taikin .tile{position:absolute;transform:translate(-50%,-50%);font-family:var(--display);font-weight:500;line-height:1;color:var(--accent);white-space:nowrap}
 #taikin .stamp{position:absolute;color:var(--bad);border:.15em solid var(--bad);border-radius:.3em;padding:0 .6em;line-height:1.25;font-weight:600;white-space:nowrap}
 #otBtn{position:fixed;right:16px;bottom:16px;z-index:50}
@@ -1651,10 +1652,17 @@ function renderCountdownWall(left, p){
   $("#otBtn").hidden = true; w.hidden = false;
   w.innerHTML = tileHTML(`${Math.floor(left / 60)}:${pad(left % 60)}`, 0.06 + 0.12 * p);
 }
+/* dense ticker rows of a word, every other row shifted; used by the break wall */
+function rowsHTML(text, op){
+  const n = 8, fs = innerHeight / n * 0.78, line = esc(text + "   ").repeat(60);
+  let rows = "";
+  for (let r = 0; r < n; r++) rows += `<div class="row" style="top:${(r * 100 / n).toFixed(2)}%;font-size:${fs.toFixed(1)}px;margin-left:${r % 2 ? (-fs * 1.5).toFixed(1) : 0}px">${line}</div>`;
+  return `<div class="tiles" style="opacity:${op.toFixed(3)}">${rows}</div>`;
+}
 function renderBreakWall(){
   const w = $("#taikin"), parts = L("breakWall").split("|");
   $("#otBtn").hidden = true; w.hidden = false;
-  w.innerHTML = tileHTML(parts.join(""), 0.12);
+  w.innerHTML = rowsHTML(parts.join(""), 0.1);
 }
 function renderWall(on, mins, ot){
   const w = $("#taikin"), b = $("#otBtn");
