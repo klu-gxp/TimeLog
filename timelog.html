@@ -1461,6 +1461,15 @@ function forecast(usedH, budgetH, elapsed, remaining){
   return { paceH, diffH: paceH === null ? null : paceH - budgetH, leftH, needPerDay };
 }
 
+function syncSettings(){
+  $("#hpm").value = S.settings.hpm; $("#thr").value = S.settings.threshold;
+  $("#dayEnd").value = S.settings.dayEnd; $("#dayEnd").dataset.prev = S.settings.dayEnd;
+  $("#dayStart").value = S.settings.dayStart; $("#dayStart").dataset.prev = S.settings.dayStart; $("#breakMin").value = S.settings.breakMin;
+  $("#editPast").checked = !!S.settings.editPast;
+  $("#surprisesOn").checked = S.settings.surprises !== false;
+  $("#notifyOn").checked = !!S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
+  $("#lunchAt").value = S.settings.lunchAt; $("#lunchAt").dataset.prev = S.settings.lunchAt;
+}
 function renderBudget(){
   const rows = monthRows(), cfg = monthCfg(), hpm = +S.settings.hpm || 160, thr = +S.settings.threshold || 0;
   const closed = isClosed(M);   // same rule as the Log: after the 7th of the next month nothing in this month's budget can change
@@ -1558,13 +1567,7 @@ function renderBudget(){
     <label class="reqj" title="${esc(L("reqJiraTitle"))}"><input type="checkbox" data-reqjira ${x.jira ? "checked" : ""} aria-label="${esc(L("reqJiraTitle"))}"> ${L("reqJira")}</label>
     <span class="use" title="${L("entriesUsing")}">${usedIn(x.name)||""}</span>
     <span class="xw"><button class="x" data-delm data-key="md:${i}" aria-label="${esc(L("deleteX", x.name))}">×</button></span></div>`).join("") || `<p class="hint">${L("noCatsAtAll")}</p>`;
-  $("#hpm").value = S.settings.hpm; $("#thr").value = S.settings.threshold;
-  $("#dayEnd").value = S.settings.dayEnd; $("#dayEnd").dataset.prev = S.settings.dayEnd;
-  $("#dayStart").value = S.settings.dayStart; $("#dayStart").dataset.prev = S.settings.dayStart; $("#breakMin").value = S.settings.breakMin;
-  $("#editPast").checked = !!S.settings.editPast;
-  $("#surprisesOn").checked = S.settings.surprises !== false;
-  $("#notifyOn").checked = !!S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
-  $("#lunchAt").value = S.settings.lunchAt; $("#lunchAt").dataset.prev = S.settings.lunchAt;
+  syncSettings();
 }
 
 /* by day */
@@ -1817,7 +1820,7 @@ function renderYear(){
 function render(){
   const key = document.activeElement?.dataset?.key;
   applyStatic();
-  renderBackupBar(); renderPgBar(); updateTitle();
+  renderBackupBar(); renderPgBar(); updateTitle(); syncSettings();
   document.querySelectorAll("[data-mlabel]").forEach(el => el.textContent = monthName(M));
   if (view === "log") renderLog();
   if (view === "budget") renderBudget();
@@ -2296,7 +2299,7 @@ function backup(){
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !ml.hidden){ setMenu(false); mb.focus(); } }); }
 /* the Settings dialog: opens from the header, closes on Esc, the ✕, or a click on the backdrop. */
 { const dlg = $("#settingsDlg");
-  $("#settingsBtn").onclick = () => dlg.showModal();
+  $("#settingsBtn").onclick = () => { syncSettings(); dlg.showModal(); };
   $("#settingsClose").onclick = () => dlg.close();
   dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); }
 $("#exportJson").onclick = backup;
