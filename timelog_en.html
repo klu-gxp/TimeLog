@@ -49,6 +49,11 @@ header{position:sticky;top:0;z-index:10;background:var(--sheet);border-bottom:1p
 .spacer{flex:1}
 .ghost{border:0;background:none;color:var(--muted);cursor:pointer;padding:5px 8px;border-radius:5px;font-weight:600}
 .ghost:hover{background:var(--soft);color:var(--ink)}
+.menu{position:relative}
+.menulist{position:absolute;right:0;top:calc(100% + 4px);z-index:50;min-width:150px;display:flex;flex-direction:column;padding:4px;background:var(--sheet);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+.menulist[hidden]{display:none}
+.menulist button{border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:8px 12px;border-radius:5px;cursor:pointer}
+.menulist button:hover,.menulist button:focus-visible{background:var(--soft)}
 .btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);padding:6px 14px;border-radius:6px;cursor:pointer;font-weight:600}
 .btn:hover{filter:brightness(1.08)}
 .btn.quiet{background:var(--sheet);color:var(--ink);border-color:var(--line)}
@@ -558,9 +563,14 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     </nav>
     <span class="spacer"></span>
     <input type="search" id="search" class="searchbox" placeholder="Search  /" aria-label="Search all months" data-i18n-ph="searchPh" data-i18n-aria="searchAria" autocomplete="off">
-    <button class="ghost" id="exportJson" title="Save all months to a .json file" data-i18n="backup" data-i18n-title="backupTitle">Back up</button>
-    <button class="ghost" id="importJson" title="Load a .json backup" data-i18n="restore" data-i18n-title="restoreTitle">Restore</button>
-    <button class="ghost" id="exportCsv" title="This month as CSV, opens in Excel" data-i18n-title="csvTitle">CSV</button>
+    <div class="menu" id="dataMenu">
+      <button class="ghost" id="dataBtn" aria-haspopup="true" aria-expanded="false" data-i18n="dataMenu">Data ▾</button>
+      <div class="menulist" role="menu" hidden>
+        <button role="menuitem" id="exportJson" title="Save all months to a .json file" data-i18n="backup" data-i18n-title="backupTitle">Back up</button>
+        <button role="menuitem" id="importJson" title="Load a .json backup" data-i18n="restore" data-i18n-title="restoreTitle">Restore</button>
+        <button role="menuitem" id="exportCsv" title="This month as CSV, opens in Excel" data-i18n="csvLabel" data-i18n-title="csvTitle">CSV</button>
+      </div>
+    </div>
     <input type="file" id="fileIn" accept=".json,application/json" hidden>
   </div>
 </header>
@@ -832,7 +842,7 @@ const I18N = {
   searchNone: q => `Nothing found for “${q}”`, searchNotes: "Day notes", searchCount: (n, h) => `${n} · ${h}h`, searchLimit: n => `Showing the newest ${n}. Narrow the search to see more.`,
   prevYear: "Previous year", nextYear: "Next year",
   yWorked: "Worked", yDays: "Days worked", yOT: "Overtime", yOff: "Time off", yOffVal: (n, h) => `${n} days · ${h}h`, yKey4: "up to 4h", yKey7: "4–8h", yKey8: "8h",
-  backup: "Back up", backupTitle: "Save all months to a .json file", restore: "Restore", restoreTitle: "Load a .json backup", csvTitle: "This month as CSV, opens in Excel",
+  dataMenu: "Data ▾", csvLabel: "CSV", backup: "Back up", backupTitle: "Save all months to a .json file", restore: "Restore", restoreTitle: "Load a .json backup", csvTitle: "This month as CSV, opens in Excel",
   saveWarn: "Your changes aren't being saved. Use Back up now to keep them.",
   taskPh: "What are you working on?", task: "Task", earlierTasks: "Earlier tasks",
   date: "Date", dateTitle: "Past months close after the 7th of the next month.", from: "From", fromTitle: "Type 930 or 9:30. ↑/↓ moves 5 minutes. Leave empty to use the suggested time.",
@@ -2200,6 +2210,13 @@ function backup(){
   download(`timelog-backup-${today()}.json`, JSON.stringify(S, null, 1), "application/json");
   render();
 }
+/* the Data menu: Back up, Restore and CSV. It closes on a pick, a click elsewhere, or Esc. */
+{ const mw = $("#dataMenu"), mb = $("#dataBtn"), ml = mw.querySelector(".menulist");
+  const setMenu = o => { ml.hidden = !o; mb.setAttribute("aria-expanded", o); };
+  mb.onclick = e => { e.stopPropagation(); setMenu(ml.hidden); };
+  ml.addEventListener("click", () => setMenu(false));
+  document.addEventListener("click", e => { if (!mw.contains(e.target)) setMenu(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !ml.hidden){ setMenu(false); mb.focus(); } }); }
 $("#exportJson").onclick = backup;
 const hlCat = ev => { const r = ev.target.closest?.(".dcrow"); return r ? r.dataset.cat : null; };
 for (const [on, off] of [["mouseover", "mouseout"], ["focusin", "focusout"]]){
