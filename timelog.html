@@ -502,7 +502,6 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
 .jrow.jhead .tag{justify-self:start;border-left:0;background:none;padding:0;font-size:14px}   /* the group bar is the colour marker: no second bar on the label */
 .jrow.jhead b{font-family:var(--display);font-weight:500;font-size:19px;letter-spacing:0}
 .jrow.miss{color:var(--bad);font-weight:700}
-.jrow.jtot{padding:10px 16px 10px 14px;border-top:1px solid var(--line);font-weight:700}
 .jql{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--soft);padding:8px;border-radius:4px;word-break:break-word;margin-top:8px}
 
 #toast{position:fixed;left:50%;top:68px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:6px;font-weight:500;display:flex;gap:14px;align-items:center;transition:.15s;z-index:20;max-width:calc(100vw - 32px)}
@@ -1635,15 +1634,14 @@ function renderJira(){
   const cats = [...new Set(order)].filter(c => g.has(c));
   const tag = c => c ? `<span class="tag" style="--c:${colorOf(c)}">${esc(c)}</span>` : `<span class="tag none">${L("colNone")}</span>`;
   const byKey = (a, b) => a[0].localeCompare(b[0], undefined, {numeric: true});
-  const allE = []; let total = 0;
   const body = cats.map(c => {
     const m = g.get(c), miss = none.get(c) || [];
-    const ents = [...m.values()].flat().concat(miss); allE.push(...ents); const sum = sumH(ents);
+    const ents = [...m.values()].flat().concat(miss); const sum = sumH(ents);
     return `<div class="jgrp" style="--c:${c ? colorOf(c) : "var(--bad)"}"><div class="jrow jhead">${tag(c)}<b>${fmt(sum)} ${pmOf(sum)}</b></div>`
       + [...m].sort(byKey).map(([k, a]) => `<div class="jrow"><span>${esc(k)}</span><b>${fmt(sumH(a))}</b></div>`).join("")
       + (miss.length ? `<div class="jrow miss"><span>${L("noTicket")}</span><b>${fmt(sumH(miss))}</b></div>` : "") + `</div>`;
   }).join("");
-  $("#jiraList").innerHTML = `<div class="sheet jsheet">${body}<div class="jrow jtot"><span>${L("colTotal")}</span><b>${fmt(sumH(allE))} ${pmOf(sumH(allE))}</b></div></div>`;
+  $("#jiraList").innerHTML = `<div class="sheet jsheet">${body}</div>`;
 }
 
 /* render: deferred so focus can move first, then restored by data-key */
