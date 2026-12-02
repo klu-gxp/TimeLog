@@ -156,6 +156,19 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .countdown .cdsub{font-size:13px;opacity:.9}
 .countdown .cdrun{align-self:flex-start;margin-top:8px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--sheet));color:var(--accent);font-weight:700;font-size:13px}
 .countdown .cdl,.countdown .cdsub{color:var(--muted);opacity:1}
+.countdown{background:color-mix(in srgb,var(--accent) 5%,var(--sheet));border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+.countdown .cdl b{color:var(--ink);font-weight:600}
+.countdown .cdcols{display:flex;margin-top:10px}
+.countdown .cdcol{flex:1;display:flex;flex-direction:column;gap:2px;padding-right:14px}
+.countdown .cdcol+.cdcol{padding:0 0 0 14px;border-left:1px solid var(--line)}
+.countdown .cdk{font-size:12px;color:var(--muted)}
+.countdown .cdoff .cdn,.countdown .cdoff .cdu{color:var(--ink)}
+.countdown .cdcols .cdn{font-size:52px;line-height:1}
+.countdown .cdcols .cdu{font-size:14px;font-family:inherit;font-weight:400;color:var(--muted)}
+.countdown .cdoff .cdu{color:var(--muted)}
+.countdown .cdbar{display:flex;gap:2px;height:10px;margin-top:12px;border-radius:999px;overflow:hidden}
+.countdown .cdbar i{background:color-mix(in srgb,var(--accent) 22%,var(--sheet))}
+.countdown .cdbar b{background:var(--accent)}
 
 .meter.ot{position:relative}
 .meter.ot i{position:absolute;top:0;bottom:0;left:0}
@@ -846,7 +859,7 @@ const I18N = {
   leaveTask: { full: "full day", am: "morning", pm: "afternoon" },
   budLeft: (l, b) => `${l}h left of ${b}h`, budOver: (o, b) => `${o}h over of ${b}h`,
   nextDayOff: "Next day off", nextRun: n => n <= 4 ? `Next ${n}-day weekend` : "Next long break", youreOn: n => n <= 4 ? `You're on a ${n}-day weekend` : "On a long break", runDays: n => `${n} days off`, dayN: (p, n) => `Day ${p} of ${n}`,
-  todayX: "Today!", tomorrowX: "Tomorrow!", daysU: "days",
+  todayX: "Today!", tomorrowX: "Tomorrow!", daysU: "days", cdUntil: "Until it starts", cdOff: "Time off",
   workdays: n => n === 0 ? "no workdays left" : n === 1 ? "1 workday to go" : `${n} workdays to go`,
   todaySuffix: ", today",
   offDayCard: h => ["Day off", `${h}h Leave`], dayOffTotal: "Time off", dayOffVal: (h, n) => `${h}h · ${n} day${+n === 1 ? "" : "s"}`, offWeekend: ["Weekend", "No hours expected"], holidayWord: "Holiday",
@@ -1260,11 +1273,21 @@ function renderRail(){
   const cdLeaveName = label => label === "Day off" ? L("dayOff") : label.replace(/^Leave \((full day|morning|afternoon)\)$/, (x, k) => x);
   // the name line: a long break is named by its length, a short run by its holiday (if any), a single day by what it is
   const cdName = !nb ? "" : nb.run >= 5 ? L("runDays", nb.run) : nb.run ? (cdGeneric ? "" : nb.label) : cdLeaveName(nb.label);
-  const countdown = !nb ? "" : `<section class="countdown" aria-label="${L("nextDayOff")}">
-      <span class="cdl">${nb.days === 0 ? (nb.run ? L("youreOn", nb.run) : L("today")) : nb.run ? L("nextRun", nb.run) : L("nextDayOff")}</span>
-      <div class="cdbig">${nb.days === 0 ? (nb.pos > 1 ? `<span class="cdn cdday">${L("dayN", nb.pos, nb.run)}</span>` : `<span class="cdn">${L("todayX")}</span>`) : nb.days === 1 ? `<span class="cdn">${L("tomorrowX")}</span>` : `<span class="cdn">${nb.days}</span><span class="cdu">${L("daysU")}</span>`}</div>
+  const cdFuture = !!nb && nb.days > 0, cdOffN = nb ? Math.max(nb.run, 1) : 1;
+  const cdTitle = !nb ? "" : `${nb.days === 0 ? (nb.run ? L("youreOn", nb.run) : L("today")) : nb.run ? L("nextRun", nb.run) : L("nextDayOff")}`;
+  const cdWhen = !nb ? "" : nb.run ? dayRange(nb.start, nb.end) : shortDay(nb.date);
+  const countdown = !nb ? "" : cdFuture ? `<section class="countdown" aria-label="${L("nextDayOff")}">
+      <span class="cdl"><b>${cdTitle}</b> · ${cdWhen}</span>
+      <div class="cdcols">
+        <div class="cdcol"><span class="cdk">${L("cdUntil")}</span><div class="cdbig"><span class="cdn">${nb.days}</span><span class="cdu">${L("daysU")}</span></div></div>
+        <div class="cdcol cdoff"><span class="cdk">${L("cdOff")}</span><div class="cdbig"><span class="cdn">${cdOffN}</span><span class="cdu">${L("daysU")}</span></div></div>
+      </div>
+      <div class="cdbar" aria-hidden="true"><i style="flex:${nb.days}"></i><b style="flex:${Math.max(cdOffN, (nb.days + cdOffN) * .12)}"></b></div>
+    </section>` : `<section class="countdown" aria-label="${L("nextDayOff")}">
+      <span class="cdl">${cdTitle}</span>
+      <div class="cdbig">${nb.pos > 1 ? `<span class="cdn cdday">${L("dayN", nb.pos, nb.run)}</span>` : `<span class="cdn">${L("todayX")}</span>`}</div>
       ${cdName ? `<b class="cdname">${esc(cdName)}</b>` : ""}
-      <span class="cdsub">${nb.run ? dayRange(nb.start, nb.end) : shortDay(nb.date)}${nb.days > 1 ? ` · ${L("workdays", nb.workdays)}` : ""}</span>
+      <span class="cdsub">${cdWhen}</span>
     </section>`;
   // The day card fits the day: hours on a workday; a plain label on days you aren't expected to work.
   $("#rail").innerHTML = dayCardHTML() + `
