@@ -444,6 +444,38 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important}
 .mrow input[type=color]::-moz-color-swatch{border:0;border-radius:2px}
 .mrow .reqj{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .mrow .use{font-size:12px;color:var(--muted);text-align:right}
+/* categories page: one flat sheet, quick entries nested under their category */
+.catsheet{background:var(--sheet);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.catsheet.bi{margin-top:14px;background:color-mix(in srgb,var(--soft) 60%,var(--sheet))}
+.catsheet > .hint{padding:14px;margin:0}
+.mgroup,.bgroup{padding:10px 14px;border-top:1px solid var(--line)}
+.mgroup:first-child,.bgroup:first-child{border-top:0}
+.mgroup.dragging{background:var(--soft)}
+.mgroup .mrow,.bgroup .mrow{grid-template-columns:18px 24px minmax(0,1fr) auto 28px 26px;margin-bottom:0}
+.mgroup .mrow input:not([type=color]):not([type=checkbox]){font-weight:650;font-size:15px}
+.bgroup .mrow{grid-template-columns:18px 24px minmax(0,1fr) auto}
+.bgroup .mrow .sw{width:22px;height:22px;border-radius:3px;border:1px solid var(--line);display:block}
+.bgroup .mrow .builtin{font-size:12px;color:var(--muted);font-weight:600}
+.qwrap{margin:6px 0 0 50px}
+.qrow{display:grid;grid-template-columns:16px minmax(0,1fr) 92px 120px 26px;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.qrow:first-child{border-top:0}
+.qrow.dragging{background:var(--soft)}
+.qdur{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px}
+.qdur input{width:54px;text-align:right}
+.qdur em{font-style:normal}
+.addq{border:0;background:none;color:var(--accent);font-weight:700;font-size:13px;padding:4px 0 0;cursor:pointer}
+.addq:hover{text-decoration:underline;text-underline-offset:3px}
+.newcat{display:flex;gap:6px;margin-top:12px}
+.newcat input{width:240px}
+.catshint{color:var(--muted);font-size:13px;margin:0 0 12px}
+/* quick-add chips above the log form */
+.qchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.qchips[hidden]{display:none}
+.qchips .lbl{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+.qchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:3px 10px 3px 8px;font-size:13px;font-weight:600;cursor:pointer}
+.qchip:hover{border-color:var(--muted)}
+.qchip i{width:8px;height:8px;border-radius:50%;background:var(--c,#999);display:inline-block}
+.qchip small{color:var(--muted);font-weight:500;font-size:12px}
 dialog#settingsDlg{border:0;padding:0;background:none;color:var(--ink);width:min(420px,calc(100vw - 32px));max-width:none}
 dialog#settingsDlg::backdrop{background:rgba(0,0,0,.4)}
 dialog#settingsDlg .panel{position:relative;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -549,6 +581,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
       <button role="tab" data-v="budget" aria-selected="false" data-i18n="tabBudget">Budget</button>
       <button role="tab" data-v="day" aria-selected="false" data-i18n="tabDay">By month</button>
       <button role="tab" data-v="year" aria-selected="false" data-i18n="tabYear">By year</button>
+      <button role="tab" data-v="cats" aria-selected="false" data-i18n="tabCats">Categories</button>
     </nav>
     <span class="spacer"></span>
     <input type="search" id="search" class="searchbox" placeholder="Search  /" aria-label="Search all months" data-i18n-ph="searchPh" data-i18n-aria="searchAria" autocomplete="off">
@@ -581,6 +614,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     <div class="notes" id="notes"></div>
     <div id="days"></div>
     <form class="composer" id="addForm" autocomplete="off" novalidate>
+      <div class="qchips" id="qchips" hidden></div>
       <div class="acwrap">
         <input class="what" name="task" placeholder="What are you working on?" aria-label="Task" data-i18n-ph="taskPh" data-i18n-aria="task" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acList" autocomplete="off">
         <ul id="acList" class="ac" role="listbox" aria-label="Earlier tasks" data-i18n-aria="earlierTasks" hidden></ul>
@@ -603,23 +637,20 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
 
   <section class="view" id="v-budget" hidden>
     <div class="monthnav pagenav"><button data-mstep="-1" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button><b data-mlabel></b><button data-mstep="1" aria-label="Next month" data-i18n-aria="nextMonth">›</button></div>
-    <div class="cols">
-      <div>
-        <p class="lead" data-i18n="budgetLead">Categories used this month and their budgets.</p>
-        <div class="sheet" id="budList"></div>
-      </div>
-      <div class="side">
-        <div class="panel">
-          <h3 data-i18n="allCats">All categories</h3>
-          <p class="hint" data-i18n="allCatsHint">Master list. Renaming here updates every month. 休憩 is built in and always available.</p>
-          <div id="master"></div>
-          <form id="newMaster" style="display:flex;gap:6px;margin-top:8px">
-            <input name="n" placeholder="New category" style="flex:1" aria-label="New category name" data-i18n-ph="newCat" data-i18n-aria="newCatName">
-            <button class="btn quiet" type="submit" data-i18n="add">Add</button>
-          </form>
-        </div>
-      </div>
-    </div>
+    <p class="lead"><span data-i18n="budgetLead">Categories used this month and their budgets.</span> <button type="button" class="nowlink" data-go="cats" data-i18n="manageCats">Manage categories →</button></p>
+    <div class="sheet" id="budList"></div>
+  </section>
+
+  <section class="view" id="v-cats" hidden>
+    <h2 class="sec" data-i18n="catsTitle">Categories</h2>
+    <p class="lead" data-i18n="catsLead">Renaming updates every month. Quick entries appear as chips above the Log form, in this order.</p>
+    <p class="catshint" data-i18n="catsHint">Drag ⋮⋮ to reorder, or focus it and press ↑/↓. × deletes a category nobody uses (click twice).</p>
+    <div class="catsheet" id="master"></div>
+    <form id="newMaster" class="newcat">
+      <input name="n" placeholder="New category" aria-label="New category name" data-i18n-ph="newCat" data-i18n-aria="newCatName">
+      <button class="btn quiet" type="submit" data-i18n="addCat">Add category</button>
+    </form>
+    <div class="catsheet bi" id="builtinCats"></div>
   </section>
 
   <section class="view" id="v-day" hidden>
@@ -726,7 +757,7 @@ function armed(btn, label = L("delQ")){
 }
 
 /* state */
-function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", otLimit:0, notify:false, editPast:false} }; }
+function defaults(){ return { entries:[], master:[], quick:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", otLimit:0, notify:false, editPast:false} }; }
 function fromV1(o){
   const s = defaults();
   s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
@@ -758,7 +789,10 @@ function sanitize(d){
   // 休憩 and 休み are built in: always available, never budgeted, so they aren't kept in any list
   const gone = c => isBuiltin(c) || c === "有給";
   s.master = s.master.filter(x => !gone(x.name));
-  s.master.forEach(x => { if (typeof x.jira !== "boolean") x.jira = false; });   // categories saved before the flag existed: off
+  s.master.forEach(x => { if (typeof x.jira !== "boolean") x.jira = false; });
+  // quick entries: one-click defaults for the log form (task, category, length, ticket), kept in display order
+  s.quick = (Array.isArray(d.quick) ? d.quick : []).filter(q => q && typeof q.name === "string" && (isBuiltin(q.cat) || s.master.some(x => x.name === q.cat)))
+    .map(q => ({ id: q.id || uid(), cat: q.cat, name: q.name.trim().slice(0, 80), min: Math.min(1435, Math.max(STEP, Math.round((+q.min || 30) / STEP) * STEP)), jira: typeof q.jira === "string" ? q.jira.trim() : "" }));   // categories saved before the flag existed: off
   for (const m of Object.values(s.months || {})){ m.cats = (m.cats||[]).filter(c => !gone(c)); if (m.budgets){ BUILTIN.forEach(b => delete m.budgets[b]); delete m.budgets["有給"]; } }
   return s;
 }
@@ -1023,6 +1057,52 @@ I18N.ja.otStripLbl = "今月の残業";
 I18N.ja.otLeft = h => `あと${h}h`;
 I18N.ja.otOver = h => `上限を${h}h超過`;
 I18N.ja.otNear = "上限が近づいています";
+I18N.en.tabCats = "Categories";
+I18N.en.catsTitle = "Categories";
+I18N.en.catsLead = "Renaming updates every month. Quick entries appear as chips above the Log form, in this order.";
+I18N.en.catsHint = "Drag ⋮⋮ to reorder, or focus it and press ↑/↓. × deletes a category nobody uses (click twice).";
+I18N.en.manageCats = "Manage categories →";
+I18N.en.addCat = "Add category";
+I18N.en.builtIn = "Built in";
+I18N.en.addQuick = "+ Quick entry";
+I18N.en.quickAdd = "Quick add";
+I18N.en.qNamePh = "Quick entry name";
+I18N.en.qName = "Quick entry name";
+I18N.en.qMin = "Minutes";
+I18N.en.minU = "min";
+I18N.en.moveQuick = n => `Move ${n} (drag, or ↑/↓)`;
+I18N.en.qNew = "New quick entry";
+I18N.en.qDeleted = n => `Deleted ${n}`;
+I18N.en.qMinBad = "Minutes must be 5 or more, in steps of 5.";
+I18N.en.qPickTitle = n => `Fill the form with ${n}`;
+I18N.en.tEndOpen = "Until was cleared: it would have ended before From.";
+I18N.en.tEndClamp = "Until stopped at 23:55.";
+I18N.en.untilTitle = "Optional. Empty = ends when the next entry starts. Changing From moves Until too.";
+I18N.en.allIn = "All categories are in this month. Create a new one on the Categories tab.";
+I18N.en.createUnder = "Create a category on the Categories tab.";
+I18N.ja.tabCats = "カテゴリ";
+I18N.ja.catsTitle = "カテゴリ";
+I18N.ja.catsLead = "名前を変えると全ての月に反映されます。クイック入力は記録フォームの上に、この順で並びます。";
+I18N.ja.catsHint = "⋮⋮をドラッグ、またはフォーカスして↑/↓で並べ替え。未使用のカテゴリは×を2回押すと削除できます。";
+I18N.ja.manageCats = "カテゴリを管理 →";
+I18N.ja.addCat = "カテゴリを追加";
+I18N.ja.builtIn = "組み込み";
+I18N.ja.addQuick = "＋ クイック入力";
+I18N.ja.quickAdd = "クイック入力";
+I18N.ja.qNamePh = "クイック入力の名前";
+I18N.ja.qName = "クイック入力の名前";
+I18N.ja.qMin = "分";
+I18N.ja.minU = "分";
+I18N.ja.moveQuick = n => `${n} を移動（ドラッグ、または↑/↓）`;
+I18N.ja.qNew = "新しいクイック入力";
+I18N.ja.qDeleted = n => `${n} を削除しました`;
+I18N.ja.qMinBad = "分は5以上、5分刻みで入力してください。";
+I18N.ja.qPickTitle = n => `${n} でフォームを入力`;
+I18N.ja.tEndOpen = "終了が開始より前になるため、終了を空にしました。";
+I18N.ja.tEndClamp = "終了は23:55までにしました。";
+I18N.ja.untilTitle = "任意。空欄なら次の記録の開始時刻で終了。開始を変えると終了も一緒に動きます。";
+I18N.ja.allIn = "すべてのカテゴリが今月に入っています。新しいカテゴリは「カテゴリ」タブで作成してください。";
+I18N.ja.createUnder = "「カテゴリ」タブでカテゴリを作成してください。";
 const L = (key, ...a) => { const v = I18N[lang()][key] ?? I18N.en[key]; return typeof v === "function" ? v(...a) : v; };
 const isJa = () => lang() === "ja";
 // dates in the current language
@@ -1399,6 +1479,7 @@ function renderLog(){
 
   const f = $("#addForm"), keep = f.category.value, allCats = [...cats, BREAK, LEAVE];
   f.category.outerHTML = catSelect(allCats.includes(keep) ? keep : allCats[0], `name="category" aria-label="${L("category")}" data-key="add:cat"`);
+  renderQuick();
 
   const dayList = dayRows(D);
   if (rest){   // a day off, holiday or weekend: the heading says so instead of showing hours
@@ -1577,14 +1658,28 @@ function renderBudget(){
       ${avail.length ? `<select name="pick" aria-label="${L("catToAdd")}" data-key="pick">${avail.map(x => `<option>${esc(x.name)}</option>`).join("")}</select><button class="btn quiet" type="submit">${L("addToMonth")}</button>`
                      : `<span style="color:var(--muted)">${S.master.length ? L("allIn") : L("createUnder")}</span>`}
     </form>`;
-  $("#master").innerHTML = S.master.map((x,i) => `<div class="mrow" data-i="${i}">
+  syncSettings();
+}
+
+/* categories: master list with each category's quick entries nested under it, plus the built-in ones */
+function quickRows(cat){
+  return S.quick.filter(q => q.cat === cat).map(q => `<div class="qrow" data-q="${q.id}">
+    <button class="grip" data-grip="quick" data-key="gq:${q.id}" aria-label="${esc(L("moveQuick", q.name || L("qNew")))}" title="${L("dragTitle")}">⋮⋮</button>
+    <input data-qf="name" data-key="qn:${q.id}" value="${esc(q.name)}" placeholder="${esc(L("qNamePh"))}" aria-label="${esc(L("qName"))}">
+    <span class="qdur"><input data-qf="min" inputmode="numeric" data-key="qm:${q.id}" value="${q.min}" aria-label="${esc(L("qMin"))}"><em>${L("minU")}</em></span>
+    <input data-qf="jira" data-key="qj:${q.id}" value="${esc(q.jira)}" placeholder="${esc(L("jiraPh"))}" aria-label="${esc(L("jiraPh"))}">
+    <span class="xw"><button class="x" data-qdel="${q.id}" data-key="qd:${q.id}" aria-label="${esc(L("deleteX", q.name || L("qNew")))}">×</button></span></div>`).join("");
+}
+const qBlock = cat => `<div class="qwrap"><div class="qlist">${quickRows(cat)}</div><button type="button" class="addq" data-qadd="${esc(cat)}" data-key="qa:${esc(cat)}">${L("addQuick")}</button></div>`;
+function renderCats(){
+  $("#master").innerHTML = S.master.map((x,i) => `<div class="mgroup" data-i="${i}"><div class="mrow">
     <button class="grip" data-grip="master" data-key="gm:${esc(x.name)}" aria-label="${esc(L("moveCat", x.name))}" title="${L("dragTitle")}">⋮⋮</button>
     <input type="color" value="${x.color}" data-color data-key="mc:${i}" aria-label="${esc(L("colorFor", x.name))}">
     <input value="${esc(x.name)}" data-rename data-key="mn:${i}" aria-label="${L("catName")}">
     <label class="reqj" title="${esc(L("reqJiraTitle"))}"><input type="checkbox" data-reqjira ${x.jira ? "checked" : ""} aria-label="${esc(L("reqJiraTitle"))}"> ${L("reqJira")}</label>
     <span class="use" title="${L("entriesUsing")}">${usedIn(x.name)||""}</span>
-    <span class="xw"><button class="x" data-delm data-key="md:${i}" aria-label="${esc(L("deleteX", x.name))}">×</button></span></div>`).join("") || `<p class="hint">${L("noCatsAtAll")}</p>`;
-  syncSettings();
+    <span class="xw"><button class="x" data-delm data-key="md:${i}" aria-label="${esc(L("deleteX", x.name))}">×</button></span></div>${qBlock(x.name)}</div>`).join("") || `<p class="hint">${L("noCatsAtAll")}</p>`;
+  $("#builtinCats").innerHTML = BUILTIN.map(b => `<div class="bgroup"><div class="mrow"><span></span><span class="sw" style="background:${colorOf(b)}"></span><b>${esc(b)}</b><span class="builtin">${L("builtIn")}</span></div>${qBlock(b)}</div>`).join("");
 }
 
 /* by day */
@@ -1850,6 +1945,7 @@ function render(){
   document.querySelectorAll("[data-mlabel]").forEach(el => el.textContent = monthName(M));
   if (view === "log") renderLog();
   if (view === "budget") renderBudget();
+  if (view === "cats") renderCats();
   if (view === "day"){ renderPivot(); renderJira(); }
   if (view === "year") renderYear();
   if (view === "search") renderSearch();
@@ -1889,7 +1985,7 @@ document.addEventListener("keydown", ev => {
 });
 
 document.addEventListener("keydown", ev => {
-  if (ev.key === "Enter" && ev.target.matches("#days input, #budList input, #master input, .setting input, .todo-card .tdtext")) ev.target.blur();
+  if (ev.key === "Enter" && ev.target.matches("#days input, #budList input, #master input, #builtinCats input, .setting input, .todo-card .tdtext")) ev.target.blur();
 });
 
 /* nav */
@@ -1968,7 +2064,7 @@ document.addEventListener("click", ev => {
   const start = minToT(+g.dataset.fillgap), end = nowTime();
   form.date.value = today(); form.dataset.autoStart = "";
   form.start.value = start; form.start.dataset.prev = start;
-  form.end.value = toMin(end) > toMin(start) ? end : ""; form.end.dataset.prev = form.end.value;
+  form.end.value = toMin(end) > toMin(start) ? end : ""; form.end.dataset.prev = form.end.value; form.dataset.link = start;
   form.task.focus();
 });
 document.addEventListener("click", ev => {
@@ -1989,6 +2085,38 @@ function startBreak(){
 }
 /* composer */
 const form = $("#addForm");
+/* quick-add chips: category order, then entry order. A chip fills the form; Until = From + its length. */
+function renderQuick(){
+  const order = [...S.master.map(x => x.name), BREAK, LEAVE];
+  const list = order.flatMap(c => S.quick.filter(q => q.cat === c && q.name));
+  const el = $("#qchips");
+  el.hidden = !list.length;
+  el.innerHTML = list.length ? `<span class="lbl">${L("quickAdd")}</span>` + list.map(q => `<button type="button" class="qchip" style="--c:${colorOf(q.cat)}" data-qpick="${q.id}" title="${esc(L("qPickTitle", q.name))}"><i></i>${esc(q.name)} <small>${fmtDur(q.min)}</small></button>`).join("") : "";
+}
+/* From and Until move together: once Until has a value, changing From shifts it by the same amount (the length is kept) */
+const effStart = () => normTime(form.start.value) || normTime(form.start.placeholder) || "";
+function linkEnd(oldS, newS){
+  if (!oldS || !newS || !form.end.value || oldS === newS) return;
+  const ne = toMin(form.end.value) + toMin(newS) - toMin(oldS), v = Math.max(0, Math.min(1435, ne));
+  if (v <= toMin(newS)){ form.end.value = ""; toast(L("tEndOpen")); }
+  else { form.end.value = minToT(v); if (v !== ne) toast(L("tEndClamp")); }
+  form.end.dataset.prev = form.end.value;
+}
+form.start.addEventListener("focus", () => { form.dataset.link = effStart(); });
+document.addEventListener("click", ev => {
+  const b = ev.target.closest?.("[data-qpick]"); if (!b || form.hidden) return;
+  const q = S.quick.find(x => x.id === b.dataset.qpick); if (!q) return;
+  form.task.value = q.name; form.jira.value = q.jira; form.dataset.chip = q.name;
+  const sel = form.category;
+  if (![...sel.options].some(o => o.value === q.cat)) sel.add(new Option(q.cat, q.cat));
+  sel.value = q.cat; sel.dispatchEvent(new Event("change", { bubbles: true }));
+  delete form.dataset.autoCat; delete form.dataset.autoJira; acClose();
+  let f = effStart();
+  if (!f){ f = nowTime(); form.start.value = f; form.start.dataset.prev = f; }
+  const e = toMin(f) + q.min;
+  form.end.value = e <= 1435 ? minToT(e) : (toMin(f) < 1435 ? minToT(1435) : ""); form.end.dataset.prev = form.end.value;
+  form.dataset.link = f; form.start.focus(); form.start.select();
+});
 /* From default: 10:00 on an empty day, else the end of the time logged without gaps from 10:00 (blank if the last entry is open-ended).
    Only replaces a value that is empty or that was filled in automatically, never one the person typed. */
 /* the day's real start: an entry flagged "start of day" (a late or early start); otherwise the day is assumed to start at the workday start */
@@ -2014,8 +2142,8 @@ function setStart(d, force){
   form.start.placeholder = (d === today() ? nowTime() : defaultStart(d)) || "--:--";   // today: the current time (rounded)
   if (force){ form.start.value = ""; form.start.dataset.prev = ""; }
 }
-form.addEventListener("change", ev => { if (ev.target.name === "date" && form.date.value) setStart(form.date.value); if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
-$("#nowBtn").onclick = () => { form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; form.task.focus(); };
+form.addEventListener("change", ev => { if (ev.target.name === "start"){ const nv = effStart(); linkEnd(form.dataset.link, nv); form.dataset.link = nv; } if (ev.target.name === "date" && form.date.value){ setStart(form.date.value); form.dataset.link = effStart(); } if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
+$("#nowBtn").onclick = () => { const old = form.dataset.link || effStart(); form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; linkEnd(old, form.start.value); form.dataset.link = form.start.value; form.task.focus(); };
 /* a star burst on the new row, purple (gold about 1 in 7); only when you add an entry yourself, never on weekends or holidays */
 function luckyStar(e){
   if (S.settings.surprises === false || isWeekend(e.date) || holidayName(e.date)) return;
@@ -2047,7 +2175,7 @@ form.onsubmit = ev => {
   const m = e.date.slice(0,7);
   if (e.category && !isBuiltin(e.category) && !monthCfg(m).cats.includes(e.category)) monthCfg(m).cats.push(e.category);
   save(); M = m; D = e.date;
-  form.task.value = ""; form.jira.value = ""; form.end.value = ""; setStart(e.date, true);
+  form.task.value = ""; form.jira.value = ""; form.end.value = ""; delete form.dataset.chip; setStart(e.date, true);
   render(); toEnd(); toast(L("tAdded", e.start, e.task)); form.task.focus(); luckyStar(e);
 };
 
@@ -2079,7 +2207,8 @@ function acRender(){
    Only fills empty fields, and undoes its own fill if the text stops matching. */
 function acAutofill(){
   const typed = form.task.value.trim(), it = taskIndex().find(x => x.task === typed), sel = form.category;
-  if (it){
+  if (it && form.dataset.chip === typed){ /* a quick-add chip already set category and ticket: keep them */ }
+  else if (it){
     if (it.category && !form.dataset.catTouched){
       if (![...sel.options].some(o => o.value === it.category)) sel.add(new Option(it.category, it.category));
       sel.value = it.category; sel.dispatchEvent(new Event("change", { bubbles: true })); form.dataset.autoCat = it.category;
@@ -2208,7 +2337,7 @@ $("#newMaster").onsubmit = ev => {
   ev.target.n.value = ""; save(); render(); toast(L("tCreated", n, monthName(M)));
 };
 $("#master").addEventListener("change", ev => {
-  const row = ev.target.closest(".mrow"); if (!row) return;
+  const row = ev.target.closest(".mgroup"); if (!row) return;
   const item = S.master[+row.dataset.i];
   if (ev.target.dataset.color !== undefined){ item.color = ev.target.value; save(); later(); return; }
   if (ev.target.dataset.rename !== undefined){
@@ -2218,6 +2347,7 @@ $("#master").addEventListener("change", ev => {
     if (!nu || S.master.some(x => x.name === nu)){ toast(nu ? L("tExists", nu) : L("tEmptyName")); later(); return; }
     item.name = nu;
     S.entries.forEach(e => { if (e.category === old) e.category = nu; });
+    S.quick.forEach(q => { if (q.cat === old) q.cat = nu; });
     for (const m of Object.values(S.months)){
       m.cats = m.cats.map(c => c === old ? nu : c);
       if (old in m.budgets){ m.budgets[nu] = m.budgets[old]; delete m.budgets[old]; }
@@ -2227,16 +2357,17 @@ $("#master").addEventListener("change", ev => {
 });
 $("#master").addEventListener("click", ev => {
   if (ev.target.dataset.delm === undefined) return;
-  const item = S.master[+ev.target.closest(".mrow").dataset.i], n = usedIn(item.name);
+  const item = S.master[+ev.target.closest(".mgroup").dataset.i], n = usedIn(item.name);
   if (n){ toast(L("tInUse", item.name, n)); return; }
   if (!armed(ev.target)) return;
   S.master = S.master.filter(x => x !== item);
+  S.quick = S.quick.filter(q => q.cat !== item.name);
   for (const m of Object.values(S.months)){ m.cats = m.cats.filter(c => c !== item.name); delete m.budgets[item.name]; }
   save(); render();
 });
 document.addEventListener("change", ev => {
   const c = ev.target.closest?.("[data-reqjira]"); if (!c) return;
-  S.master[+c.closest(".mrow").dataset.i].jira = c.checked; save(); render();
+  S.master[+c.closest(".mgroup").dataset.i].jira = c.checked; save(); render();
 });
 $("#hpm").onchange = e => { const v = +e.target.value; if (!(v > 0)){ toast(L("tHpm")); } else S.settings.hpm = v; save(); later(); };
 $("#thr").onchange = e => { const v = +e.target.value; if (!(v >= 0) || e.target.value === ""){ toast(L("tThr")); } else S.settings.threshold = v; save(); later(); };
@@ -2256,8 +2387,39 @@ $("#notifyOn").addEventListener("change", async e => {
 $("#lunchAt").addEventListener("change", e => { const m = toMin(e.target.value); if (m < workStart() || m >= workEnd()){ toast(L("tLunchRange")); e.target.value = S.settings.lunchAt; return; } S.settings.lunchAt = e.target.value; save(); later(); });
 $("#breakMin").addEventListener("change", e => { const v = Math.round(+e.target.value); if (e.target.value === "" || !(v >= 0) || v >= workEnd() - workStart()){ toast(L("tBreak")); e.target.value = S.settings.breakMin; return; } S.settings.breakMin = v; save(); later(); });
 
+/* quick entries: add, edit, delete */
+for (const box of [$("#master"), $("#builtinCats")]){
+  box.addEventListener("change", ev => {
+    const row = ev.target.closest(".qrow"); if (!row) return;
+    const q = S.quick.find(x => x.id === row.dataset.q), f = ev.target.dataset.qf; if (!q || !f) return;
+    if (f === "name") q.name = ev.target.value.trim().slice(0, 80);
+    else if (f === "min"){
+      const v = Math.round((+ev.target.value) / STEP) * STEP;
+      if (!(v >= STEP && v <= 1435)){ toast(L("qMinBad")); ev.target.value = q.min; return; }
+      q.min = v; ev.target.value = v;
+    } else if (f === "jira") q.jira = ev.target.value.trim();
+    save();
+  });
+  box.addEventListener("click", ev => {
+    const a = ev.target.closest("[data-qadd]");
+    if (a){ const q = { id: uid(), cat: a.dataset.qadd, name: "", min: 30, jira: "" }; S.quick.push(q); save(); render(); document.querySelector(`[data-key="qn:${q.id}"]`)?.focus(); return; }
+    const d = ev.target.closest("[data-qdel]"); if (!d) return;
+    const i = S.quick.findIndex(x => x.id === d.dataset.qdel); if (i < 0) return;
+    const [q] = S.quick.splice(i, 1); save(); render();
+    toast(L("qDeleted", q.name || L("qNew")), L("undo"), () => { S.quick.splice(Math.min(i, S.quick.length), 0, q); save(); render(); });
+  });
+}
+
 /* reorder: drag the ⋮⋮ handle (mouse or touch), or focus it and press ↑/↓ */
 function applyOrder(kind, names){
+  if (kind === "quick"){
+    // the category's quick entries take the slots they already occupy, in the new order
+    const cat = S.quick.find(q => q.id === names[0])?.cat;
+    const slots = S.quick.map((q, i) => q.cat === cat ? i : -1).filter(i => i >= 0);
+    const next = [...S.quick];
+    slots.forEach((slot, k) => next[slot] = S.quick.find(q => q.id === names[k]));
+    S.quick = next; save(); return;
+  }
   if (kind === "master"){ S.master = names.map(n => S.master.find(x => x.name === n)); }
   else {
     // the month's categories take the master-list slots they already occupy, in the new order
@@ -2268,14 +2430,15 @@ function applyOrder(kind, names){
   }
   save();
 }
-const rowSel = kind => kind === "master" ? "#master .mrow" : "#budList .brow";
-const rowName = (kind, row) => kind === "master" ? S.master[+row.dataset.i].name : row.dataset.c;
+const rowSel = kind => kind === "master" ? "#master .mgroup" : kind === "quick" ? ".qrow" : "#budList .brow";
+const rowsOf = (kind, g) => kind === "quick" ? [...g.closest(".mgroup, .bgroup").querySelectorAll(".qrow")] : [...document.querySelectorAll(rowSel(kind))];
+const rowName = (kind, row) => kind === "master" ? S.master[+row.dataset.i].name : kind === "quick" ? row.dataset.q : row.dataset.c;
 document.addEventListener("keydown", ev => {
   const g = ev.target.closest?.(".grip");
   if (!g || (ev.key !== "ArrowUp" && ev.key !== "ArrowDown")) return;
   ev.preventDefault();
   if (g.dataset.grip === "month" && isClosed(M)) return;
-  const kind = g.dataset.grip, rows = [...document.querySelectorAll(rowSel(kind))], i = rows.indexOf(g.closest(rowSel(kind)));
+  const kind = g.dataset.grip, rows = rowsOf(kind, g), i = rows.indexOf(g.closest(rowSel(kind)));
   const j = i + (ev.key === "ArrowUp" ? -1 : 1);
   if (j < 0 || j >= rows.length) return;
   const names = rows.map(r => rowName(kind, r));
@@ -2288,11 +2451,11 @@ document.addEventListener("pointerdown", ev => {
   ev.preventDefault();
   if (g.dataset.grip === "month" && isClosed(M)) return;
   const kind = g.dataset.grip, row = g.closest(rowSel(kind)), list = row.parentElement;
-  const before = [...document.querySelectorAll(rowSel(kind))].map(r => rowName(kind, r));
+  const before = rowsOf(kind, g).map(r => rowName(kind, r));
   row.classList.add("dragging"); document.body.classList.add("is-dragging");
   // Listen on the window, not the handle: moving the row in the list releases pointer capture on the handle.
   const move = e => {
-    const rows = [...document.querySelectorAll(rowSel(kind))].filter(r => r !== row);
+    const rows = rowsOf(kind, g).filter(r => r !== row);
     const target = rows.find(r => { const b = r.getBoundingClientRect(); return e.clientY < b.top + b.height/2; });
     if (target) { if (target !== row.nextElementSibling) list.insertBefore(row, target); }
     else { const last = rows[rows.length-1]; if (last && last.nextElementSibling !== row) last.after(row); }
@@ -2300,7 +2463,7 @@ document.addEventListener("pointerdown", ev => {
   const up = () => {
     window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     row.classList.remove("dragging"); document.body.classList.remove("is-dragging");
-    const after = [...document.querySelectorAll(rowSel(kind))].map(r => rowName(kind, r));
+    const after = rowsOf(kind, g).map(r => rowName(kind, r));
     if (after.join("|") !== before.join("|")) applyOrder(kind, after);
     render();
   };
