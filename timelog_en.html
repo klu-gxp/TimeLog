@@ -865,7 +865,7 @@ const I18N = {
   tdDue: d => `Due ${d}`, tdToday: "Due today", tdTomorrow: "Due tomorrow", tdOverdue: d => `Overdue · ${d}`, tdOverdueN: n => `${n} overdue`,
   tdDoneOn: d => `Done ${d}`, tdDoneAria: t => `Mark “${t}” as done`, tdUndone: t => `Mark “${t}” as not done`,
   tdShowDone: n => `Show completed (${n})`, tdHideDone: "Hide completed", tdEmpty: "Nothing to do.", tdCompleted: t => `Completed: ${t}`, tdDeleted: "To-do deleted",
-  notesFor: d => `Notes for ${d}`, notesPh: "Anything worth remembering about this day…", saved: "Saved", hasNote: "Has a note",
+  notesFor: () => "Daily note", notesPh: "Anything worth remembering about this day…", saved: "Saved", hasNote: "Has a note",
   ofDay: "of an 8h day", ofDayN: h => `of ${/^(8|11|18)(\.|$)/.test(String(h)) ? "an" : "a"} ${h}h day`, overtime: h => `+${h}h overtime`, budgetsOf: m => `${m} budgets`, noBudgets: "No budgets set.", setBudgets: "Set them on the Budget tab",
   noneWarn: h => `${h}h has no category`, noneWarnTitle: "Show the first day with uncategorised time",
   miss: n => `${n} ${n > 1 ? "entries need" : "entry needs"} a ticket #.`,
