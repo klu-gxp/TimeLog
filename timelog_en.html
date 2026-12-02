@@ -451,7 +451,14 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important}
 .mgroup,.bgroup{padding:10px 14px;border-top:1px solid var(--line)}
 .mgroup:first-child,.bgroup:first-child{border-top:0}
 .mgroup.dragging{background:var(--soft)}
-.mgroup .mrow,.bgroup .mrow{grid-template-columns:18px 24px minmax(0,1fr) auto 28px 26px;margin-bottom:0}
+.mgroup .mrow{grid-template-columns:18px 24px minmax(0,1fr) auto auto 28px 26px;margin-bottom:0}
+.bgroup .mrow{margin-bottom:0}
+.tglwrap{display:inline-flex;align-items:center;gap:6px}
+.tgl{border:0;background:none;color:var(--muted);font-size:12px;font-weight:600;cursor:pointer;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tgl:hover{background:var(--soft);color:var(--ink)}
+.offbadge{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px}
+.mgroup.off .mrow input[data-rename],.mgroup.off .qrow input{color:var(--muted)}
+.mgroup.off .mrow input[type=color],.mgroup.off .qwrap{opacity:.55}
 .mgroup .mrow input:not([type=color]):not([type=checkbox]){font-weight:650;font-size:15px}
 .bgroup .mrow{grid-template-columns:18px 24px minmax(0,1fr) auto}
 .bgroup .mrow .sw{width:22px;height:22px;border-radius:3px;border:1px solid var(--line);display:block}
@@ -788,7 +795,7 @@ function sanitize(d){
   // Break and Leave are built in: always available, never budgeted, so they aren't kept in any list
   const gone = c => isBuiltin(c) || c === "Paid leave";
   s.master = s.master.filter(x => !gone(x.name));
-  s.master.forEach(x => { if (typeof x.jira !== "boolean") x.jira = false; });
+  s.master.forEach(x => { if (typeof x.jira !== "boolean") x.jira = false; x.inactive = x.inactive === true; });   // inactive: hidden from pickers and quick add, history kept
   // quick entries: one-click defaults for the log form (task, category, length, ticket), kept in display order
   s.quick = (Array.isArray(d.quick) ? d.quick : []).filter(q => q && typeof q.name === "string" && (isBuiltin(q.cat) || s.master.some(x => x.name === q.cat)))
     .map(q => ({ id: q.id || uid(), cat: q.cat, name: q.name.trim().slice(0, 80), min: Math.min(1435, Math.max(STEP, Math.round((+q.min || 30) / STEP) * STEP)), jira: typeof q.jira === "string" ? q.jira.trim() : "" }));   // categories saved before the flag existed: off
@@ -860,6 +867,7 @@ const colorOf = name => { if (!name) return "#9A98A6"; if (name === BREAK) retur
 const needsJira = c => !!c && S.master.some(x => x.name === c && x.jira === true);
 const ordered = names => [...names].sort((a,b) => S.master.findIndex(x => x.name === a) - S.master.findIndex(x => x.name === b));
 const monthCats = (m = M) => ordered(monthCfg(m).cats);
+const isInactive = c => !!S.master.find(x => x.name === c)?.inactive;
 const usedIn = (name, m) => S.entries.filter(e => e.category === name && (!m || e.date.startsWith(m))).length;
 /* ---------- language (en / ja) ---------- */
 const lang = () => "en";
@@ -983,6 +991,12 @@ I18N.en.tEndClamp = "Until stopped at 23:55.";
 I18N.en.untilTitle = "Optional. Empty = ends when the next entry starts. Changing From moves Until too.";
 I18N.en.allIn = "All categories are in this month. Create a new one on the Categories tab.";
 I18N.en.createUnder = "Create a category on the Categories tab.";
+I18N.en.deactivate = "Deactivate";
+I18N.en.activate = "Activate";
+I18N.en.inactiveLbl = "Inactive";
+I18N.en.toggleTitle = "Inactive categories are hidden from the log form, quick add and pickers. Past entries are kept.";
+I18N.en.tDeactivated = n => `${n} is inactive: hidden from the log form and quick add. Past entries are kept.`;
+I18N.en.tActivated = n => `${n} is active again.`;
 const L = (key, ...a) => { const v = I18N[lang()][key] ?? I18N.en[key]; return typeof v === "function" ? v(...a) : v; };
 // dates in the current language
 const monthName = m => `${MONTHS[+m.slice(5)-1]} ${m.slice(0,4)}`;
@@ -1121,7 +1135,7 @@ const sumMin = list => list.reduce((s, e) => s + e._min, 0);
 const sumH = list => r2(sumMin(list) / 60);   // sum the minutes, round once: five 5-minute entries are 0.42h, not 5 x 0.08h
 
 function catSelect(sel, attrs){
-  const cats = monthCats();
+  const cats = monthCats().filter(c => !isInactive(c) || c === sel);
   if (sel && !isBuiltin(sel) && !cats.includes(sel)) cats.push(sel);
   cats.push(BREAK, LEAVE);   // built in, always last
   // no "no category" choice. A legacy entry with no category shows a hidden placeholder until one is picked.
@@ -1183,7 +1197,7 @@ function todoCard(){
   const all = S.todos || [];
   const open = all.filter(t => !t.done).sort((a, b) => (a.due ? 0 : 1) - (b.due ? 0 : 1) || (a.due || "").localeCompare(b.due || "") || a.created.localeCompare(b.created));
   const done = all.filter(t => t.done).sort((a, b) => b.doneAt.localeCompare(a.doneAt));
-  const cats = S.master.map(x => x.name);
+  const cats = S.master.filter(x => !x.inactive).map(x => x.name);
   const catSel = t => `<select class="tdcat tag${t.category ? "" : " none"}" style="--c:${colorOf(t.category)}" data-td="${t.id}" data-tf="category" data-key="td:${t.id}:cat" aria-label="${L("category")}">
       <option value="">${L("noCategory")}</option>${[...cats, ...(t.category && !cats.includes(t.category) ? [t.category] : [])].map(c => `<option${c === t.category ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
   const item = t => { const di = t.done ? null : dueInfo(t.due);   // finished items aren't coloured by their deadline
@@ -1355,7 +1369,7 @@ function renderLog(){
     : `<button class="btn quiet" data-workanyway="${D}">${L("logAnyway")}</button>`;     // …and names the holiday
   form.date.min = S.settings.editPast ? "" : earliestOpen();
 
-  const f = $("#addForm"), keep = f.category.value, allCats = [...cats, BREAK, LEAVE];
+  const f = $("#addForm"), keep = f.category.value, allCats = [...cats.filter(c => !isInactive(c) || c === keep), BREAK, LEAVE];
   f.category.outerHTML = catSelect(allCats.includes(keep) ? keep : allCats[0], `name="category" aria-label="${L("category")}" data-key="add:cat"`);
   renderQuick();
 
@@ -1518,7 +1532,7 @@ function renderBudget(){
   });
   const showHd = new Set(items.map(x => x[0])).size > 1;   // headings only when there is more than one group
   const list = [["attn", "gAttn"], ["ok", "gOk"], ["none", "gNone"]].map(([k, key]) => { const a = items.filter(x => x[0] === k); return a.length ? (showHd ? `<div class="bgh">${L(key, a.length)}</div>` : "") + a.map(x => x[1]).join("") : ""; }).join("");
-  const avail = S.master.filter(x => !cfg.cats.includes(x.name));
+  const avail = S.master.filter(x => !x.inactive && !cfg.cats.includes(x.name));
   const prev = Object.keys(S.months).filter(m => m < M && S.months[m].cats.length).sort().pop();
   const needAll = monthCats().filter(c => typeof cfg.budgets[c] === "number").reduce((s, c) => s + Math.max(0, cfg.budgets[c] * hpm - sumMin(rows.filter(e => e.category === c)) / 60), 0);
   const capH = (phase === "future" ? wd.totalMin : wd.remainingMin) / 60;
@@ -1550,11 +1564,12 @@ function quickRows(cat){
 }
 const qBlock = cat => `<div class="qwrap"><div class="qlist">${quickRows(cat)}</div><button type="button" class="addq" data-qadd="${esc(cat)}" data-key="qa:${esc(cat)}">${L("addQuick")}</button></div>`;
 function renderCats(){
-  $("#master").innerHTML = S.master.map((x,i) => `<div class="mgroup" data-i="${i}"><div class="mrow">
+  $("#master").innerHTML = S.master.map((x,i) => `<div class="mgroup${x.inactive ? " off" : ""}" data-i="${i}"><div class="mrow">
     <button class="grip" data-grip="master" data-key="gm:${esc(x.name)}" aria-label="${esc(L("moveCat", x.name))}" title="${L("dragTitle")}">⋮⋮</button>
     <input type="color" value="${x.color}" data-color data-key="mc:${i}" aria-label="${esc(L("colorFor", x.name))}">
     <input value="${esc(x.name)}" data-rename data-key="mn:${i}" aria-label="${L("catName")}">
     <label class="reqj" title="${esc(L("reqJiraTitle"))}"><input type="checkbox" data-reqjira ${x.jira ? "checked" : ""} aria-label="${esc(L("reqJiraTitle"))}"> ${L("reqJira")}</label>
+    <span class="tglwrap">${x.inactive ? `<em class="offbadge">${L("inactiveLbl")}</em>` : ""}<button type="button" class="tgl" data-toggle data-key="mt:${i}" title="${esc(L("toggleTitle"))}">${L(x.inactive ? "activate" : "deactivate")}</button></span>
     <span class="use" title="${L("entriesUsing")}">${usedIn(x.name)||""}</span>
     <span class="xw"><button class="x" data-delm data-key="md:${i}" aria-label="${esc(L("deleteX", x.name))}">×</button></span></div>${qBlock(x.name)}</div>`).join("") || `<p class="hint">${L("noCatsAtAll")}</p>`;
   $("#builtinCats").innerHTML = BUILTIN.map(b => `<div class="bgroup"><div class="mrow"><span></span><span class="sw" style="background:${colorOf(b)}"></span><b>${esc(b)}</b><span class="builtin">${L("builtIn")}</span></div>${qBlock(b)}</div>`).join("");
@@ -1964,7 +1979,7 @@ function startBreak(){
 const form = $("#addForm");
 /* quick-add chips: category order, then entry order. A chip fills the form; Until = From + its length. */
 function renderQuick(){
-  const order = [...S.master.map(x => x.name), BREAK, LEAVE];
+  const order = [...S.master.filter(x => !x.inactive).map(x => x.name), BREAK, LEAVE];
   const list = order.flatMap(c => S.quick.filter(q => q.cat === c && q.name));
   const el = $("#qchips");
   el.hidden = !list.length;
@@ -2263,6 +2278,14 @@ $("#notifyOn").addEventListener("change", async e => {
 });
 $("#lunchAt").addEventListener("change", e => { const m = toMin(e.target.value); if (m < workStart() || m >= workEnd()){ toast(L("tLunchRange")); e.target.value = S.settings.lunchAt; return; } S.settings.lunchAt = e.target.value; save(); later(); });
 $("#breakMin").addEventListener("change", e => { const v = Math.round(+e.target.value); if (e.target.value === "" || !(v >= 0) || v >= workEnd() - workStart()){ toast(L("tBreak")); e.target.value = S.settings.breakMin; return; } S.settings.breakMin = v; save(); later(); });
+
+/* deactivate / activate: hides a category from the log form, pickers and quick add without touching past entries */
+$("#master").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-toggle]"); if (!b) return;
+  const item = S.master[+b.closest(".mgroup").dataset.i];
+  item.inactive = !item.inactive; save(); render();
+  toast(L(item.inactive ? "tDeactivated" : "tActivated", item.name));
+});
 
 /* quick entries: add, edit, delete */
 for (const box of [$("#master"), $("#builtinCats")]){
