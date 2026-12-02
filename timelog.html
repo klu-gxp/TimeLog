@@ -2016,14 +2016,16 @@ function setStart(d, force){
 }
 form.addEventListener("change", ev => { if (ev.target.name === "date" && form.date.value) setStart(form.date.value); if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
 $("#nowBtn").onclick = () => { form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; form.task.focus(); };
-/* a rare purple star burst on the new row (about 1 in 7); only when you add an entry yourself, never on weekends or holidays */
+/* a star burst on the new row, purple (gold about 1 in 7); only when you add an entry yourself, never on weekends or holidays */
 function luckyStar(e){
-  if (S.settings.surprises === false || Math.random() > 1/7 || isWeekend(e.date) || holidayName(e.date)) return;
+  if (S.settings.surprises === false || isWeekend(e.date) || holidayName(e.date)) return;
   const row = document.querySelector(`.entry[data-id="${CSS.escape(e.id)}"]`); if (!row) return;
+  const gold = Math.random() < 1/7;
   for (let i = 0; i < 9; i++){
     const s = document.createElement("span"); s.className = "lucky-star"; s.textContent = "★";
     const a = Math.random() * Math.PI * 2, d = 28 + Math.random() * 45;
     s.style.cssText = `left:${25 + Math.random() * 50}%;top:50%;--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px;animation-delay:${Math.random() * .2}s;font-size:${11 + Math.random() * 9}px`;
+    if (gold) s.style.color = "#f5b301";
     row.appendChild(s); setTimeout(() => s.remove(), 1500);
   }
 }
