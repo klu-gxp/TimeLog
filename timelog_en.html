@@ -271,8 +271,14 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .mout .ok{color:var(--muted);font-weight:600}
 .mout .short{color:var(--warn);font-weight:700}
 .mout .over{color:var(--bad);font-weight:700}
-.bsum{padding:10px 14px;background:var(--soft);font-weight:600;border-bottom:1px solid var(--line)}
-.bsum.over{background:var(--bad-soft);color:var(--bad)}
+.bsum{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bsum>span{font-size:12px;color:var(--muted);white-space:nowrap}
+.bsum b{white-space:nowrap}
+.bsum .meter{flex:1;min-width:40px;height:10px;border-radius:5px;background:var(--soft);position:relative;overflow:hidden}
+.bsum .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--ok)}
+.bsum .spare{color:var(--ok)}
+.bsum.over .meter i{background:var(--bad)}
+.bsum.over .spare{color:var(--bad)}
 .bstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .bstats span{display:block;font-size:12px;color:var(--muted)}
 .bstats b{font-size:20px;font-weight:700}
@@ -853,7 +859,7 @@ const I18N = {
   aNone: h => `${h}h used. Add a plan to track it.`, aFuture: (h, n) => `<b>${h}h a day</b> across ${n} workdays`, aEnded: (u, b) => `${u}h of ${b}h used`,
   sPace: mm => `Pace ${mm} PM`, sShort: mm => `${mm} short`, sOver: mm => `${mm} over`, sNeed: h => `${h}h/day needed`,
   sEndedOk: "Ended on budget", sEndedShort: mm => `Ended ${mm} PM short`, sEndedOver: mm => `Ended ${mm} PM over`,
-  sSummary: (need, cap, n) => `Budget left ${need}h · Time left ${cap}h (${n} day${n === 1 ? "" : "s"})`,
+  sBudRem: "Budget remaining", sWorkLeft: "Work hours left", sSpare: h => `${h}h spare`, sShort: h => `${h}h short`,
   oPace: mm => `At this pace: ${mm} PM by month end`, oOnTrack: "on track", oShort: (mm, h) => `${mm} PM (${h}h) short`, oOver: (mm, h) => `${mm} PM (${h}h) over`,
   oNeed: (h, n) => `Needs ${h}h a day for the ${n} workday${n === 1 ? "" : "s"} left`, oTooMuch: "(more than a full day)",
   oEndedOk: "Month ended on budget", oEndedShort: (mm, h) => `Month ended ${mm} PM (${h}h) short`, oEndedOver: (mm, h) => `Month ended ${mm} PM (${h}h) over`,
@@ -1431,7 +1437,7 @@ function renderBudget(){
   const needAll = monthCats().filter(c => typeof cfg.budgets[c] === "number").reduce((s, c) => s + Math.max(0, cfg.budgets[c] * hpm - sumMin(rows.filter(e => e.category === c)) / 60), 0);
   const capH = (phase === "future" ? wd.totalMin : wd.remainingMin) / 60;
   const summary = phase !== "past" && monthCats().some(c => typeof cfg.budgets[c] === "number")
-    ? `<div class="bsum${needAll > capH ? " over" : ""}" title="${esc(L("oSummary", phase === "future" ? fmt(wd.total) : wdLeft, fmt(capH), fmt(needAll), needAll > capH))}">${L("sSummary", fmt(needAll), fmt(capH), phase === "future" ? fmt(wd.total) : wdLeft)}</div>` : "";
+    ? `<div class="bsum${needAll > capH ? " over" : ""}" title="${esc(L("oSummary", phase === "future" ? fmt(wd.total) : wdLeft, fmt(capH), fmt(needAll), needAll > capH))}"><span>${L("sBudRem")}</span><b>${fmt(needAll)}h</b><div class="meter" aria-hidden="true"><i style="width:${capH > 0 ? Math.min(100, needAll / capH * 100).toFixed(1) : 100}%"></i></div><span>${L("sWorkLeft")}</span><b>${fmt(capH)}h</b><b class="spare">${needAll > capH ? L("sShort", fmt(r2(needAll - capH))) : L("sSpare", fmt(r2(capH - needAll)))}</b></div>` : "";
   const budCats = monthCats().filter(c => typeof cfg.budgets[c] === "number"), hrsOf = c => sumMin(rows.filter(e => e.category === c)) / 60;
   const stats = budCats.length ? `<div class="bstats"><div><span>${L("sPlanned")}</span><b>${fmt(r2(budCats.reduce((t, c) => t + cfg.budgets[c] * hpm, 0)))}h</b></div><div><span>${L("sUsed")}</span><b>${fmt(r2(budCats.reduce((t, c) => t + hrsOf(c), 0)))}h</b></div><div><span>${L("sNoBud")}</span><b>${fmt(r2(monthCats().filter(c => !budCats.includes(c)).reduce((t, c) => t + hrsOf(c), 0)))}h</b></div></div>` : "";
   const open = earliestOpen().slice(0,7);
