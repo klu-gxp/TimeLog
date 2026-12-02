@@ -283,6 +283,8 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .bsum .spare{color:var(--ok)}
 .bsum.over .meter i{background:var(--bad)}
 .bsum.over .spare{color:var(--bad)}
+.otstrip{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;background:var(--sheet)}
+.otstrip.near .meter i{background:#d99a1c}.otstrip.near .spare{color:#b9770e}
 .bstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .bstats span{display:block;font-size:12px;color:var(--muted)}
 .bstats b{font-size:20px;font-weight:700}
@@ -624,6 +626,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     <div class="monthnav pagenav"><button data-mstep="-1" aria-label="Previous month" data-i18n-aria="prevMonth">‹</button><b data-mlabel></b><button data-mstep="1" aria-label="Next month" data-i18n-aria="nextMonth">›</button></div>
     <h2 class="sec" data-i18n="dayTitle">Hours by day</h2>
     <p class="lead" data-i18n="dayLead">Use this to reconcile with your timesheet.</p>
+    <div id="otStrip"></div>
     <div id="pivot"></div>
     <h2 class="sec" style="margin-top:32px" data-i18n="taskTitle">Hours by ticket</h2>
     <p class="lead" data-i18n="taskLead">Check these against your ticket system.</p>
@@ -657,6 +660,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     <label class="setting"><span data-i18n="dayEnd">Workday ends at</span> <input class="tm" id="dayEnd" inputmode="numeric"></label>
     <label class="setting"><span data-i18n="breakMin">Break (minutes)</span> <input type="number" id="breakMin" min="0" step="5"></label>
     <label class="setting"><span data-i18n="lunchAt">Break reminder at</span> <input class="tm" id="lunchAt" inputmode="numeric"></label>
+    <label class="setting"><span data-i18n="otLimitOpt">Monthly overtime limit (hours, 0 = off)</span> <input type="number" id="otLimit" min="0" step="0.5"></label>
     <label class="setting"><span data-i18n="editPastOpt">Allow editing previous months</span> <input type="checkbox" id="editPast"></label>
     <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
     <label class="setting"><span data-i18n="surpriseOpt">Surprises (a rare ★ when you add an entry)</span> <input type="checkbox" id="surprisesOn"></label>
@@ -722,7 +726,7 @@ function armed(btn, label = L("delQ")){
 }
 
 /* state */
-function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", notify:false, editPast:false} }; }
+function defaults(){ return { entries:[], master:[], months:{}, settings:{hpm:160, threshold:0.1, dayStart:"10:00", dayEnd:"19:00", breakMin:60, lunchAt:"13:30", otLimit:0, notify:false, editPast:false} }; }
 function fromV1(o){
   const s = defaults();
   s.entries = (o.entries||[]).map(e => ({id:e.id||uid(), date:e.date, start:normTime(e.start)||"00:00", end:normTime(e.end)||"", task:e.task||"", category:e.category||"", jira:e.jira||"", sod:!!e.sod}));
@@ -1007,6 +1011,18 @@ const I18N = {
 };
 I18N.en.surpriseOpt = "Surprises (a rare ★ when you add an entry)";
 I18N.ja.surpriseOpt = "サプライズ（記録を追加したときにまれに★が出ます）";
+I18N.en.otLimitOpt = "Monthly overtime limit (hours, 0 = off)";
+I18N.en.tOtLimit = "The overtime limit must be 0 or more.";
+I18N.en.otStripLbl = "Overtime this month";
+I18N.en.otLeft = h => `${h}h left`;
+I18N.en.otOver = h => `${h}h over the limit`;
+I18N.en.otNear = "Close to the limit";
+I18N.ja.otLimitOpt = "月間残業の上限（時間、0 = なし）";
+I18N.ja.tOtLimit = "残業の上限は0以上にしてください。";
+I18N.ja.otStripLbl = "今月の残業";
+I18N.ja.otLeft = h => `あと${h}h`;
+I18N.ja.otOver = h => `上限を${h}h超過`;
+I18N.ja.otNear = "上限が近づいています";
 const L = (key, ...a) => { const v = I18N[lang()][key] ?? I18N.en[key]; return typeof v === "function" ? v(...a) : v; };
 const isJa = () => lang() === "ja";
 // dates in the current language
@@ -1465,6 +1481,7 @@ function syncSettings(){
   $("#hpm").value = S.settings.hpm; $("#thr").value = S.settings.threshold;
   $("#dayEnd").value = S.settings.dayEnd; $("#dayEnd").dataset.prev = S.settings.dayEnd;
   $("#dayStart").value = S.settings.dayStart; $("#dayStart").dataset.prev = S.settings.dayStart; $("#breakMin").value = S.settings.breakMin;
+  $("#otLimit").value = +S.settings.otLimit || 0;
   $("#editPast").checked = !!S.settings.editPast;
   $("#surprisesOn").checked = S.settings.surprises !== false;
   $("#notifyOn").checked = !!S.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
@@ -1572,8 +1589,17 @@ function renderBudget(){
 
 /* by day */
 const pmOf = h => `<span class="pm">(${fmt(r2(h / (+S.settings.hpm || 160)))} PM)</span>`;   // hours as person-months
+function renderOtStrip(rows){
+  const lim = +S.settings.otLimit || 0, el = $("#otStrip");
+  if (!(lim > 0) || !rows.length){ el.innerHTML = ""; return; }
+  const used = r2([...new Set(rows.map(e => e.date))].reduce((a, d) => a + overtimeMin(d), 0) / 60), pct = used / lim * 100;
+  const cls = used > lim ? " over" : pct >= 80 ? " near" : "";
+  const msg = used > lim ? L("otOver", fmt(r2(used - lim))) : pct >= 80 ? L("otNear") + " · " + L("otLeft", fmt(r2(lim - used))) : L("otLeft", fmt(r2(lim - used)));
+  el.innerHTML = `<div class="bsum otstrip${cls}"><span>${L("otStripLbl")}</span><b>${fmt(used)}h / ${fmt(lim)}h</b><div class="meter" aria-hidden="true"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></div><b class="spare">${msg}</b></div>`;
+}
 function renderPivot(){
   const rows = monthRows();
+  renderOtStrip(rows);
   if (!rows.length){ $("#pivot").innerHTML = `<div class="empty"><b>${L("noData", monthName(M))}</b></div>`; return; }
   const cats = monthCats().filter(c => rows.some(e => e.category === c));
   rows.forEach(e => { if (e.category && !isBuiltin(e.category) && !cats.includes(e.category)) cats.push(e.category); });
@@ -2214,6 +2240,7 @@ $("#hpm").onchange = e => { const v = +e.target.value; if (!(v > 0)){ toast(L("t
 $("#thr").onchange = e => { const v = +e.target.value; if (!(v >= 0) || e.target.value === ""){ toast(L("tThr")); } else S.settings.threshold = v; save(); later(); };
 $("#dayStart").addEventListener("change", e => { if (toMin(e.target.value) >= workEnd()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayStart; return; } S.settings.dayStart = e.target.value; save(); later(); });
 $("#dayEnd").addEventListener("change", e => { if (toMin(e.target.value) <= workStart()){ toast(L("tWorkdayOrder")); e.target.value = S.settings.dayEnd; return; } S.settings.dayEnd = e.target.value; save(); later(); });
+$("#otLimit").addEventListener("change", e => { const v = +e.target.value; if (e.target.value === "" || !(v >= 0)){ toast(L("tOtLimit")); e.target.value = +S.settings.otLimit || 0; return; } S.settings.otLimit = v; save(); later(); });
 $("#surprisesOn").addEventListener("change", e => { S.settings.surprises = e.target.checked; save(); });
 $("#editPast").addEventListener("change", e => { S.settings.editPast = e.target.checked; save(); render(); toast(L(e.target.checked ? "tEditPastOn" : "tEditPastOff")); });
 $("#notifyOn").addEventListener("change", async e => {
