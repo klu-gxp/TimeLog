@@ -431,6 +431,10 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important}
 .mrow input[type=color]::-moz-color-swatch{border:0;border-radius:2px}
 .mrow .reqj{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
 .mrow .use{font-size:12px;color:var(--muted);text-align:right}
+dialog#settingsDlg{border:0;padding:0;background:none;color:var(--ink);width:min(420px,calc(100vw - 32px));max-width:none}
+dialog#settingsDlg::backdrop{background:rgba(0,0,0,.4)}
+dialog#settingsDlg .panel{position:relative;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.dlgclose{position:absolute;top:8px;right:8px}
 .setting{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
 .setting input{width:72px;text-align:right}
 
@@ -535,6 +539,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     </nav>
     <span class="spacer"></span>
     <input type="search" id="search" class="searchbox" placeholder="Search  /" aria-label="Search all months" data-i18n-ph="searchPh" data-i18n-aria="searchAria" autocomplete="off">
+    <button class="ghost" id="settingsBtn" aria-haspopup="dialog" data-i18n="settings">Settings</button>
     <div class="menu" id="dataMenu">
       <button class="ghost" id="dataBtn" aria-haspopup="true" aria-expanded="false" data-i18n="dataMenu">Data ▾</button>
       <div class="menulist" role="menu" hidden>
@@ -599,18 +604,6 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
             <button class="btn quiet" type="submit" data-i18n="add">Add</button>
           </form>
         </div>
-        <div class="panel">
-          <h3 data-i18n="settings">Settings</h3>
-          <p class="hint" data-i18n="settingsHint">Used for budget math and open-ended entries.</p>
-          <label class="setting"><span data-i18n="hpm">Hours per person-month</span> <input type="number" id="hpm" min="1" step="1"></label>
-          <label class="setting"><span data-i18n="thr">Warn if under budget by (PM)</span> <input type="number" id="thr" min="0" step="0.01"></label>
-          <label class="setting"><span data-i18n="dayStart">Workday starts at</span> <input class="tm" id="dayStart" inputmode="numeric"></label>
-          <label class="setting"><span data-i18n="dayEnd">Workday ends at</span> <input class="tm" id="dayEnd" inputmode="numeric"></label>
-          <label class="setting"><span data-i18n="breakMin">Break (minutes)</span> <input type="number" id="breakMin" min="0" step="5"></label>
-          <label class="setting"><span data-i18n="lunchAt">Break reminder at</span> <input class="tm" id="lunchAt" inputmode="numeric"></label>
-          <label class="setting"><span data-i18n="editPastOpt">Allow editing previous months</span> <input type="checkbox" id="editPast"></label>
-          <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
-        </div>
       </div>
     </div>
   </section>
@@ -641,6 +634,21 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     <div id="searchResults"></div>
   </section>
 </main>
+<dialog id="settingsDlg" aria-labelledby="settingsTitle">
+    <div class="panel">
+    <button type="button" class="ghost dlgclose" id="settingsClose" aria-label="Close" data-i18n-aria="closeAria">✕</button>
+    <h3 id="settingsTitle" data-i18n="settings">Settings</h3>
+    <p class="hint" data-i18n="settingsHint">Used for budget math and open-ended entries.</p>
+    <label class="setting"><span data-i18n="hpm">Hours per person-month</span> <input type="number" id="hpm" min="1" step="1"></label>
+    <label class="setting"><span data-i18n="thr">Warn if under budget by (PM)</span> <input type="number" id="thr" min="0" step="0.01"></label>
+    <label class="setting"><span data-i18n="dayStart">Workday starts at</span> <input class="tm" id="dayStart" inputmode="numeric"></label>
+    <label class="setting"><span data-i18n="dayEnd">Workday ends at</span> <input class="tm" id="dayEnd" inputmode="numeric"></label>
+    <label class="setting"><span data-i18n="breakMin">Break (minutes)</span> <input type="number" id="breakMin" min="0" step="5"></label>
+    <label class="setting"><span data-i18n="lunchAt">Break reminder at</span> <input class="tm" id="lunchAt" inputmode="numeric"></label>
+    <label class="setting"><span data-i18n="editPastOpt">Allow editing previous months</span> <input type="checkbox" id="editPast"></label>
+    <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
+  </div>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -821,7 +829,7 @@ const I18N = {
   category: "Category", jiraPh: "Ticket #", addEntry: "Add entry", summary: "Summary",
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. Break is built in and always available.",
-  newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
+  newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", closeAria: "Close", settingsHint: "Used for budget math and open-ended entries.",
   hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", holMark: "H", editPastOpt: "Allow editing previous months", tEditPastOn: "Previous months can now be edited.", tEditPastOff: "Previous months are read-only again after the 7th.", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
@@ -1729,7 +1737,7 @@ document.addEventListener("keydown", ev => {
 });
 
 document.addEventListener("keydown", ev => {
-  if (ev.key === "Enter" && ev.target.matches("#days input, #budList input, #master input, #v-budget .setting input, .todo-card .tdtext")) ev.target.blur();
+  if (ev.key === "Enter" && ev.target.matches("#days input, #budList input, #master input, .setting input, .todo-card .tdtext")) ev.target.blur();
 });
 
 /* nav */
@@ -2151,6 +2159,11 @@ function backup(){
   ml.addEventListener("click", () => setMenu(false));
   document.addEventListener("click", e => { if (!mw.contains(e.target)) setMenu(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !ml.hidden){ setMenu(false); mb.focus(); } }); }
+/* the Settings dialog: opens from the header, closes on Esc, the ✕, or a click on the backdrop. */
+{ const dlg = $("#settingsDlg");
+  $("#settingsBtn").onclick = () => dlg.showModal();
+  $("#settingsClose").onclick = () => dlg.close();
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); }); }
 $("#exportJson").onclick = backup;
 let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderPgBar, 200); });
 $("#rail").addEventListener("click", ev => {
