@@ -51,7 +51,6 @@ There is no month switcher in the header. The Budget and By month pages each hav
 - **Closed months:** a month becomes read-only after the 7th of the following month. Turn on **Allow editing previous months** in the Budget tab settings to edit, add and delete entries, notes, leave and budgets in any past month. Turning it off locks those months again, and nothing in them is changed by either switch.
 
 ### By month
-- **Month summary** at the top: hours worked this month with its person-months, overtime (hours and days), time off, and a bar for each category that has a budget showing how much is left. A button opens the Budget tab.
 - Hours per day by category, with a Work column (breaks and leave left out) and a Total column (breaks included, leave left out, so a day off adds nothing to the total). Today is highlighted. Days with overtime have a light red row and the same small `OT` stamp (残 in the Japanese UI) next to the weekday. Hover the stamp for the overtime hours.
 - Totals show person-months in brackets beside the hours, for example `12.5 (0.08 PM)`, using your "hours per person-month" setting.
 - **Hours by ticket:** grouped by category, one row per ticket with its hours. Each category that requires a ticket # gets a red "No ticket" row for entries missing one. Use it to compare against your ticket system.
