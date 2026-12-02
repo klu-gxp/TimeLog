@@ -138,7 +138,6 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 #taikin .stamp{position:absolute;color:var(--bad);border:.15em solid var(--bad);border-radius:.3em;padding:0 .6em;line-height:1.25;font-weight:600;white-space:nowrap}
 #otBtn{position:fixed;right:16px;bottom:16px;z-index:50}
 #otBtn[hidden]{display:none}
-.rail .day-card.off .bign{color:var(--muted)}
 .rail .rtot.sub{border-top:0;padding-top:0;margin-top:-4px;color:var(--muted)}
 
 .acwrap{position:relative}
@@ -265,38 +264,6 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .td.done .tdtext{text-decoration:line-through;color:var(--muted);font-weight:500}
 .tdtoggle{align-self:flex-start;font-size:13px}
 
-.day-card{position:relative}
-.otstamp{position:absolute;right:14px;bottom:12px;transform:rotate(-10deg);border:2.5px solid var(--bad);border-radius:6px;color:var(--bad);padding:2px 10px;text-align:center;font-weight:700;line-height:1.05;pointer-events:none;background:color-mix(in srgb,var(--sheet) 75%,transparent)}
-.otstamp b{display:block;font-size:20px;font-family:var(--display);font-weight:600}
-.otstamp span{font-size:12px;font-weight:600}
-.tlhead{display:flex;justify-content:space-between;align-items:baseline}
-.tlhead b{font-family:var(--display);font-weight:500;font-size:22px}
-.tltrack{position:relative;height:22px;background:var(--soft);border-radius:3px;overflow:hidden}
-.tltrack i{position:absolute;top:0;bottom:0;display:block}
-.tltrack i{transition:opacity .15s}
-.tltrack i.dim{opacity:.18}
-.dclist{display:grid;gap:2px;margin:8px 0 4px}
-.dcrow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);padding:5px 8px 5px 12px;border-radius:5px;cursor:pointer;position:relative;text-align:left}
-.dcrow::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--c)}
-.dcrow b{font-variant-numeric:tabular-nums;font-weight:500}
-.dcrow:hover,.dcrow.on{background:color-mix(in srgb,var(--c) 14%,transparent)}
-.dcrow.pin{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent)}
-.tltrack i.brk{background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px)}
-.tlfuture{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(90deg,transparent 0 6px,color-mix(in srgb,var(--muted) 22%,transparent) 6px 7px)}
-.tlnow{position:absolute;top:0;bottom:0;border-left:2px solid var(--ink)}
-.tlend{position:absolute;top:0;bottom:0;border-left:2px dashed var(--warn)}
-.day-card .offlbl{color:var(--muted);font-weight:600}
-.tlaxis{position:relative;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);min-height:16px}
-.tlaxis b{position:absolute;transform:translateX(-50%);color:var(--ink);white-space:nowrap}
-.tlrun{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;border-radius:6px;padding:6px 10px;background:var(--soft);font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer;min-height:36px}
-.tlrun .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-.tlrun.nocat{background:var(--bad-soft)}
-.tlrun.nocat .dot{background:var(--bad)}
-.tlrun.nocat b{color:var(--bad)}
-.tlgap.act{display:block;width:100%;border:0;text-align:left;font-family:inherit;cursor:pointer}
-.tlgap.act:hover{filter:brightness(.96)}
-.tlgap b{font-weight:700;text-decoration:underline}
-.tlgap{border-radius:6px;padding:6px 10px;background:var(--warn-soft);color:var(--warn);font-weight:600;font-size:14px}
 
 .mout{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.45}
 .mout .ok{color:var(--muted);font-weight:600}
@@ -366,9 +333,14 @@ select.tag:hover{background:color-mix(in srgb,var(--c) 20%,var(--sheet))}
 .dmeta b{color:var(--ink);font-weight:600}
 .dayhead .hrs{margin-left:auto;font-weight:700;font-size:16px}
 .dayhead .hrs small{font-weight:500;color:var(--muted);font-size:13px}
-.ribbon{display:flex;gap:1px;height:6px;margin-bottom:8px}
-.ribbon i{display:block;height:100%;background:var(--c);min-width:2px}
+.ribbon{display:flex;gap:1px;height:22px;margin-bottom:10px;border-radius:3px;overflow:hidden;background:var(--soft)}
+.ribbon i{display:flex;align-items:center;padding:0 6px;min-width:2px;height:100%;background:var(--c);color:#fff;font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-shadow:0 0 2px rgba(0,0,0,.35)}
+.ribbon i span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ribbon i b{flex:none;margin-left:5px;font-weight:700;font-variant-numeric:tabular-nums}
 .ribbon i.brk{background:repeating-linear-gradient(45deg,var(--line) 0 2px,transparent 2px 5px)}
+.dayhead .ot{color:var(--bad);font-weight:700;font-size:13px;border:1.5px solid var(--bad);border-radius:4px;padding:0 6px;align-self:center}
+.dayhead .offlbl{margin-left:auto;font-size:16px;font-weight:700;color:var(--muted)}
+.dayhead .offlbl small{font-weight:500;font-size:13px}
 .sheet{background:var(--sheet);border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .entry{display:grid;grid-template-columns:160px minmax(0,1fr) auto 112px 54px 58px;gap:10px;align-items:center;padding:6px 10px 6px 14px;border-top:1px solid var(--line);position:relative}
 .entry:first-child{border-top:0}
@@ -1293,59 +1265,17 @@ document.addEventListener("focusout", ev => { if (ev.target.id === "dayNote" && 
 
 /* The day card. Today it becomes a timeline of the day with a "now" line, what's running, and time left. */
 const fmtDur = m => { const h = Math.floor(m / 60), mm = m % 60; return isJa() ? (h ? `${h}時間` : "") + (mm || !h ? `${mm}分` : "") : (h ? `${h}h` : "") + (h && mm ? " " : "") + (mm || !h ? `${mm}m` : ""); };
-let HL_PIN = null, HL_HOVER = null, HL_DAY = null;   // the category highlighted on the day card's bar: hovered, or pinned by a click
-function applyHL(){
-  if (HL_DAY !== D){ HL_DAY = D; HL_PIN = null; HL_HOVER = null; }
-  const c = HL_HOVER !== null ? HL_HOVER : HL_PIN;
-  document.querySelectorAll("#rail .day-card .tltrack i[data-cat]").forEach(i => i.classList.toggle("dim", c !== null && i.dataset.cat !== c));
-  document.querySelectorAll("#rail .day-card .dcrow").forEach(r => { r.classList.toggle("on", c !== null && r.dataset.cat === c); r.classList.toggle("pin", HL_PIN !== null && r.dataset.cat === HL_PIN); });
+// days you aren't expected to work get a label instead of hours: [label, detail?]
+function dayOffLabel(d){
+  const day = dayRows(d), work = sumH(day.filter(isWork)), lv = sumH(day.filter(e => e.category === LEAVE));
+  return !work && (isDayOff(d) ? L("offDayCard", fmt(lv))
+    : holidayName(d) && !day.some(isWork) ? [L("holidayWord"), holidayName(d)]
+    : isWeekend(d) && !day.length ? L("offWeekend") : null);
 }
-function dayCardHTML(){
-  const day = dayRows(D), isToday = D === today();
-  const work = sumH(day.filter(isWork)), brk = sumH(day.filter(e => e.category === BREAK)), lv = sumH(day.filter(e => e.category === LEAVE));
-  const sod = sodStart(D);
-  const nm = nowMin(), dayEnd = dayEndOf(D), during = isToday && nm < dayEnd;
-  // days you aren't expected to work get a label instead of hours
-  const off = !work && (isDayOff(D) ? L("offDayCard", fmt(lv))
-    : holidayName(D) && !day.some(isWork) ? [L("holidayWord"), holidayName(D)]
-    : isWeekend(D) && !day.length ? L("offWeekend") : null);
-  // the timeline: 10:00 (or the first entry) to the workday end (or the last entry)
-  const from = sod !== null ? Math.min(sod, toMin(day[0].start)) : Math.min(workStart(), day.length ? toMin(day[0].start) : workStart());
-  const to = Math.max(dayEnd, ...day.map(e => e._end));
-  const offFill = off && day.length, lastEnd0 = Math.max(0, ...day.map(e => e._end));   // a full day off fills the bar up to the workday end
-  const pct = m => ((m - from) / (to - from) * 100).toFixed(2) + "%";
-  const segs = day.map(e => { const a = Math.max(from, toMin(e.start)), b = offFill && e._end === lastEnd0 ? to : Math.min(to, e._end); if (b <= a) return "";
-    return `<i data-cat="${esc(e.category || "")}" class="${e.category === BREAK ? "brk" : ""}" style="left:${pct(a)};width:calc(${((b - a) / (to - from) * 100).toFixed(2)}% - 1px);background:${e.category === BREAK ? "" : e.category ? colorOf(e.category) : "var(--bad)"}"></i>`; }).join("");
-  const nowIn = during && nm >= from && nm <= to;
-  // today only: what's running, or a gap
-  let status = "";
-  if (isToday){
-    const live = day.find(e => e._live), lastEnd = day.length ? Math.max(...day.map(e => e._end)) : null;
-    if (live) status = "";
-    else if (during && nm >= from && !isRestDay(D)) status = day.length && lastEnd < nm ? `<button class="tlgap act" data-fillgap="${lastEnd}">${L("tlGap", minToT(lastEnd))} · <b>${L("tlFill")}</b></button>` : !day.length ? `<div class="tlgap">${L("tlNone")}</div>` : "";
-  }
-  // no summary line for break or leave (they are in the category list); a holiday or weekend shows its name. Overtime is a stamp.
-  const ot = overtimeOf(D);
-  const foot = off && !isDayOff(D) ? [esc(off[1])] : [];
-  const right = off ? `<b class="offlbl">${esc(off[0])}</b>` : `<b>${during ? L("tlSoFar", fmt(work)) : fmt(work) + "h"}</b>`;
-  // the day's categories with their time; pointing at one highlights where it sits on the bar
-  const byCat = new Map(); day.forEach(e => byCat.set(e.category || "", (byCat.get(e.category || "") || 0) + e._min));
-  const catList = [...byCat].filter(([, h]) => h > 0).sort((a, b) => b[1] - a[1]).map(([c, h]) => `<button class="dcrow" data-cat="${esc(c)}" style="--c:${c ? colorOf(c) : "var(--bad)"}" title="${esc(L("hlTitle"))}"><span>${esc(c || L("colNone"))}</span><b>${fmt(r2(h / 60))}h</b></button>`).join("");
-  return `<section class="panel day-card${off ? " off" : ""}${isToday ? " today-card" : ""}">
-    <div class="tlhead"><span class="rl">${shortDay(D)}${isToday ? L("todaySuffix") : ""}</span>${right}</div>
-    <div class="tltrack">${segs}${to > dayEnd ? `<span class="tlend" style="left:${pct(dayEnd)}" title="${minToT(dayEnd)}"></span>` : ""}${nowIn ? `<span class="tlfuture" style="left:${pct(nm)}"></span><span class="tlnow" style="left:${pct(nm)}"></span>` : ""}</div>
-    <div class="tlaxis"><span>${minToT(from)}</span>${nowIn ? `<b style="left:clamp(70px,${pct(nm)},calc(100% - 70px))">${L("tlNow", minToT(nm))}</b>` : ""}<span>${minToT(to)}</span></div>
-    ${status}
-    ${catList ? `<div class="dclist">${catList}</div>` : ""}
-    ${foot.length ? `<span class="rl small">${foot.join(" · ")}</span>` : ""}
-    ${ot > 0 ? `<div class="otstamp" title="${esc(L("overtime", fmt(ot)))}"><b>${L("otMark")}</b><span>+${fmt(ot)}h</span></div>` : ""}
-  </section>`;
-}
-// keep today's card and the week strip current while the app is open (only those, so typing isn't interrupted)
+// keep the week strip current while the app is open (only those, so typing isn't interrupted)
 setInterval(() => {
   renderPgBar();
   if (view !== "log" || D !== today()) return;
-  const c = document.querySelector("#rail .day-card"); if (c){ c.outerHTML = dayCardHTML(); applyHL(); }
   renderWeek();
   const on = new Set(dayRows(D).filter(e => e._now).map(e => e.id));
   document.querySelectorAll("#days .entry").forEach(r => r.classList.toggle("active", on.has(r.dataset.id)));
@@ -1379,8 +1309,8 @@ function renderRail(){
       <span class="cdsub">${cdWhen}</span>
     </section>`;
   // The day card fits the day: hours on a workday; a plain label on days you aren't expected to work.
-  $("#rail").innerHTML = dayCardHTML() + `
-    ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + notesCard() + countdown + todoCard(); applyHL();   // the day's notes, countdown, then the to-do list at the very bottom
+  $("#rail").innerHTML = `
+    ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + notesCard() + countdown + todoCard();   // the day's notes, countdown, then the to-do list at the very bottom
 }
 
 function renderKeyBar(){
@@ -1421,7 +1351,11 @@ function renderLog(){
   f.category.outerHTML = catSelect(allCats.includes(keep) ? keep : allCats[0], `name="category" aria-label="${L("category")}" data-key="add:cat"`);
 
   const dayList = dayRows(D);
-  if (rest){ $("#days").innerHTML = ""; return; }   // the bar alone says it's a day off / holiday
+  if (rest){   // a day off, holiday or weekend: the heading says so instead of showing hours
+    const dt = dObj(D), d = D, off = dayOffLabel(D);
+    $("#days").innerHTML = `<section class="day" data-date="${D}"><div class="dayhead"><span class="dnum">${dt.getDate()}</span><span class="dmeta"><b>${WD_JA[dt.getDay()]}</b> ${isJa() ? (d===today() ? "今日" : "") : WD_EN[dt.getDay()] + (d===today() ? ", today" : "")}</span>${off ? `<span class="offlbl">${esc(off[0])}${off[1] ? ` <small>${esc(off[1])}</small>` : ""}</span>` : ""}</div></section>`;
+    return;
+  }
   if (!dayList.length){
     const dt = dObj(D);
     $("#days").innerHTML = (cats.length || rows.length || isClosed(M))   // closed months never prompt for set-up
@@ -1436,10 +1370,12 @@ function renderLog(){
   for (const [d, list] of Object.entries(byDay)){
     const dt = dObj(d), work = sumH(list.filter(isWork)), brk = sumH(list.filter(e => e.category === BREAK)), lv = sumH(list.filter(e => e.category === LEAVE));
     const span = Math.max(1, list.reduce((s,e) => s + Math.max(0,e._min), 0));
-    const ribbon = list.map(e => `<i class="${e.category===BREAK?"brk":""}" style="--c:${colorOf(e.category)};flex:${Math.max(0,e._min)/span}" title="${esc(e.category||L("noCategory"))} ${e.start}–${minToT(e._end)}"></i>`).join("");
+    const runs = []; list.forEach(e => { const m = Math.max(0, e._min); if (!m) return; const c = e.category || "", last = runs[runs.length - 1]; if (last && last.c === c) last.m += m; else runs.push({ c, m }); });
+    const ribbon = runs.map(r => { const h = fmt(r2(r.m / 60)), name = r.c || L("noCategory"); return `<i class="${r.c === BREAK ? "brk" : ""}" style="--c:${colorOf(r.c)};flex:${r.m / span}" title="${esc(name)} ${h}h">${r.c === BREAK ? "" : `<span>${esc(name)}</span><b>${h}h</b>`}</i>`; }).join("");
     html += `<section class="day" data-date="${d}">
       <div class="dayhead"><span class="dnum">${dt.getDate()}</span><span class="dmeta"><b>${WD_JA[dt.getDay()]}</b> ${isJa() ? (d===today() ? "今日" : "") : WD_EN[dt.getDay()] + (d===today() ? ", today" : "")}</span>
         ${ro || !list.length || (!list.some(x => x.sod) && toMin(list[0].start) === workStart()) ? "" : (() => { const f = list.find(x => x.sod); return `<button class="sodbtn${f ? " on" : ""}" data-sod="${(f || list[0]).id}" aria-pressed="${!!f}" title="${esc(L("sodTitle"))}">⚑ ${f ? L("sodOn", f.start) : L("sodOff", list[0].start)}</button>`; })()}
+        ${overtimeOf(d) > 0 ? `<span class="ot" title="${esc(L("overtime", fmt(overtimeOf(d))))}">${L("otMark")} +${fmt(overtimeOf(d))}h</span>` : ""}
         <span class="hrs">${fmt(work)}h <small>${L("work", brk && fmt(brk), lv && fmt(lv))}</small></span></div>
       <div class="ribbon">${ribbon}</div>
       <div class="sheet">${list.map(e => {
@@ -2299,12 +2235,6 @@ function backup(){
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !ml.hidden){ setMenu(false); mb.focus(); } }); }
 $("#exportJson").onclick = backup;
 $("#langBtn").onclick = () => { S.settings.lang = isJa() ? "en" : "ja"; save(); render(); };
-const hlCat = ev => { const r = ev.target.closest?.(".dcrow"); return r ? r.dataset.cat : null; };
-for (const [on, off] of [["mouseover", "mouseout"], ["focusin", "focusout"]]){
-  $("#rail").addEventListener(on, ev => { const c = hlCat(ev); if (c !== null && c !== HL_HOVER){ HL_HOVER = c; applyHL(); } });
-  $("#rail").addEventListener(off, ev => { if (hlCat(ev) !== null && !ev.relatedTarget?.closest?.(".dcrow")){ HL_HOVER = null; applyHL(); } });
-}
-$("#rail").addEventListener("click", ev => { const c = hlCat(ev); if (c === null) return; HL_PIN = HL_PIN === c ? null : c; applyHL(); });
 let resizeT; window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderPgBar, 200); });
 $("#rail").addEventListener("click", ev => {
   if (!ev.target.closest("[data-tdfold]")) return;
