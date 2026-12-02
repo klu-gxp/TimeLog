@@ -75,7 +75,8 @@ Every total (day, category, ticket, month, year, budget, overtime) is added up i
 
 Plan and settings for the month shown at the top (use the `‹ ›` switcher).
 
-- **Plan hours per category** in PM. Each row shows hours used, the pace to month end, and either **On track** or **Can't finish** with the hours a day you would need.
+- **Summary:** Planned, Used (on budgeted categories) and Not budgeted hours, then how much budget and working time are left.
+- **Plan hours per category** in PM. Rows are grouped as **Needs attention** (over, behind or unable to finish), **On track**, and **Not budgeted** (compact rows with just the hours used and a plan box). A category with no hours yet shows **Not started**. Each row shows hours used, the pace to month end, and either **On track** or **Can't finish** with the hours a day you would need.
 - **Pace:** today counts only as the share of a standard day already worked, so the "needs X h a day" figure does not jump as the day goes on. A half day of Leave counts as half a workday. "Can't finish" is checked against your standard day, not a fixed 8 hours.
 - **Categories:** a master list, plus a choice of which categories each month uses. Drag to reorder, rename (applies everywhere), and delete categories that are not in use.
 - **Ticket #:** a per-category checkbox. When on, entries in that category without a ticket number are flagged red on the Log tab, counted in the warning above the log, and listed under "No ticket" in By month. New categories start with it off.

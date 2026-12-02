@@ -273,6 +273,13 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .mout .over{color:var(--bad);font-weight:700}
 .bsum{padding:10px 14px;background:var(--soft);font-weight:600;border-bottom:1px solid var(--line)}
 .bsum.over{background:var(--bad-soft);color:var(--bad)}
+.bstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bstats span{display:block;font-size:12px;color:var(--muted)}
+.bstats b{font-size:20px;font-weight:700}
+.bgh{padding:8px 14px;background:var(--soft);font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-top:1px solid var(--line)}
+.brow.cmp{grid-template-columns:208px minmax(0,1fr) auto 30px;min-height:0;padding:6px 12px}
+.brow.cmp .cused{font-size:13px;color:var(--muted)}
+.brow.cmp .nc .bud-in input.n{height:30px}
 
 .brow.warnrow{background:color-mix(in srgb,var(--bad-soft) 55%,var(--sheet))}
 .nc{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
@@ -298,12 +305,6 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .slab b{color:var(--ink)}
 .slab .lp.short{color:var(--warn)}
 .slab .lp.cant,.slab .lp.over{color:var(--bad)}
-.blegend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-.blegend span{display:flex;align-items:center;gap:6px}
-.blegend i{display:inline-block;width:14px;height:8px}
-.blegend i.u{background:var(--muted)}
-.blegend i.p{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--muted) 55%,transparent) 0 3px,transparent 3px 6px);border:1px solid var(--line)}
-.blegend i.m{width:2px;height:12px;background:var(--ink)}
 
 /* composer */
 .composer{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:6px;position:sticky;bottom:12px;z-index:5;box-shadow:0 -6px 24px -10px color-mix(in srgb,var(--ink) 30%,transparent)}
@@ -844,12 +845,11 @@ const I18N = {
   offDayCard: h => ["Day off", `${h}h Leave`], offWeekend: ["Weekend", "No hours expected"], holidayWord: "Holiday",
   worked: (b, l) => `worked${b ? `, ${b}h break` : ""}${l ? `, ${l}h Leave` : ""}`, work: (b, l) => `work${b ? `, ${b}h break` : ""}${l ? `, ${l}h Leave` : ""}`,
   brkN: h => `${h}h break`, lvN: h => `${h}h Leave`,
-  planWord: "plan", lUsed: h => `used ${h}h`, lPace: h => `pace → ${h}h`, lPlan: h => `plan ${h}h`,
-  kUsed: "used so far", kPace: "where this pace ends", kPlan: "the plan",
-  vOk: "On track", vBehind: "Behind", vCant: "Can’t finish", vWillOver: "Will go over", vOverNow: "Over plan", vNone: "No plan", vFuture: "Not started",
+  planWord: "plan", gAttn: "Needs attention", gOk: "On track", gNone: n => `Not budgeted (${n})`, sPlanned: "Planned", sUsed: "Used", sNoBud: "Not budgeted", lUsed: h => `used ${h}h`, lPace: h => `pace → ${h}h`, lPlan: h => `plan ${h}h`,
+    vOk: "On track", vBehind: "Behind", vCant: "Can’t finish", vWillOver: "Will go over", vOverNow: "Over plan", vNone: "No plan", vFuture: "Not started",
   vEndOk: "Ended on plan", vEndShort: "Ended short", vEndOver: "Ended over",
   aNeed: (h, l) => `<b>${h}h a day</b> finishes the remaining ${l}h`, aCant: (h, l) => `<b>${h}h a day</b> needed for the remaining ${l}h, but a day is ${fmt(dayH())}h`,
-  aWillOver: h => `At this pace you’ll use <b>${h}h more</b> than planned`, aOverNow: h => `<b>${h}h over</b> already`, aDone: "Plan used up",
+  aWillOver: h => `<b>+${h}h</b> over plan at this pace`, aOverNow: h => `<b>${h}h over</b> already`, aDone: "Plan used up",
   aNone: h => `${h}h used. Add a plan to track it.`, aFuture: (h, n) => `<b>${h}h a day</b> across ${n} workdays`, aEnded: (u, b) => `${u}h of ${b}h used`,
   sPace: mm => `Pace ${mm} PM`, sShort: mm => `${mm} short`, sOver: mm => `${mm} over`, sNeed: h => `${h}h/day needed`,
   sEndedOk: "Ended on budget", sEndedShort: mm => `Ended ${mm} PM short`, sEndedOver: mm => `Ended ${mm} PM over`,
@@ -1393,16 +1393,21 @@ function renderBudget(){
     if (usedH > budgetH + 1e-9) return { k: "over", chip: L("vOverNow"), text: L("aOverNow", fmt(r2(usedH - budgetH))), f };
     if (f.paceH !== null && f.paceH - budgetH > tol) return { k: "over", chip: L("vWillOver"), text: L("aWillOver", fmt(Math.round((f.paceH - budgetH) * 10) / 10)), f };
     if (need !== null && need > stdH()) return { k: "cant", chip: L("vCant"), text: L("aCant", fmt(need), fmt(r2(f.leftH))), f };
-    if (f.paceH !== null && budgetH - f.paceH > tol) return { k: "short", chip: L("vBehind"), text: L("aNeed", fmt(need), fmt(r2(f.leftH))), f };
+    if (f.paceH !== null && budgetH - f.paceH > tol) return { k: "short", chip: usedH === 0 && phase === "now" ? L("vFuture") : L("vBehind"), text: L("aNeed", fmt(need), fmt(r2(f.leftH))), f };
     return { k: "ok", chip: L("vOk"), text: f.leftH > 0 && need !== null ? L("aNeed", fmt(need), fmt(r2(f.leftH))) : L("aDone"), f };
   };
-  const list = monthCats().map(c => {
+  const items = monthCats().map(c => {
     const hrs = sumMin(rows.filter(e => e.category === c)) / 60, bud = cfg.budgets[c], has = typeof bud === "number", budgetH = has ? bud * hpm : 0;
     const plan = closed ? `<span class="n ro">${has ? bud : "–"}</span>`
       : `<input class="n" type="number" step="0.01" min="0" data-bud data-key="bud:${esc(c)}" value="${has ? bud : ""}" placeholder="–" aria-label="${esc(L("budAria", c))}">`;
     let main;
-    if (!has) main = `<div class="bv"><span class="vchip none">${L("vNone")}</span><span class="vtext muted">${L("aNone", fmt(hrs))}</span></div>`;
-    else {
+    if (!has) return ["none", `<div class="brow cmp" data-c="${esc(c)}">
+      <span class="namecell"><span class="nc"><span class="tag" style="--c:${colorOf(c)}">${esc(c)}</span></span></span>
+      <span class="cused">${L("lUsed", fmt(hrs))}</span>
+      <label class="bud-in"><span>${L("planWord")}</span>${plan}<span>PM</span></label>
+      <span class="xw">${closed ? "" : `<button class="x" data-rm data-key="rm:${esc(c)}" aria-label="${esc(L("removeCat", c))}">×</button>`}</span>
+    </div>`];
+    {
       const v = verdictOf(hrs, budgetH), pace = v.f.paceH, scale = Math.max(budgetH, hrs, pace || 0) || 1;
       const pc = x => (x / scale * 100).toFixed(1) + "%";
       const tip = [L("used", fmt(hrs), (hrs / hpm).toFixed(3), fmt(budgetH))];
@@ -1412,27 +1417,29 @@ function renderBudget(){
         <div class="sbar" style="--c:${colorOf(c)}"><i class="u" style="width:${pc(Math.min(hrs, scale))}"></i>${pace !== null && pace > hrs && phase === "now" ? `<i class="p" style="left:${pc(hrs)};width:${pc(pace - hrs)}"></i>` : ""}<i class="m" style="left:${pc(budgetH)}"></i></div>
         <div class="slab"><span>${L("lUsed", fmt(hrs))}</span>${pace !== null && phase === "now" && Math.abs(pace - budgetH) / scale > 0.18 && pace / scale > 0.18 ? `<span class="lp ${v.k === "over" || v.k === "cant" || v.k === "short" ? v.k : ""}" style="left:${pc(pace)}">${L("lPace", fmt(Math.round(pace * 10) / 10))}</span>` : ""}<b class="lm" style="left:${pc(budgetH)};${budgetH / scale < 0.25 ? "transform:none" : ""}">${L("lPlan", fmt(budgetH))}</b></div>`;
     }
-    const tint = has && (() => { const v = verdictOf(hrs, budgetH).k; return v === "cant" || v === "over"; })();
-    return `<div class="brow${tint ? " warnrow" : ""}" data-c="${esc(c)}">
-      <span class="namecell">${closed ? `<span class="gripspace"></span>` : `<button class="grip" data-grip="month" data-key="g:${esc(c)}" aria-label="${esc(L("moveCat", c))}" title="${L("dragTitle")}">⋮⋮</button>`}<span class="nc"><span class="tag" style="--c:${colorOf(c)}">${esc(c)}</span><label class="bud-in"><span>${L("planWord")}</span>${plan}<span>PM</span></label></span></span>
+    const vk = verdictOf(hrs, budgetH).k, tint = vk === "cant" || vk === "over", grp = vk === "cant" || vk === "over" || vk === "short" ? "attn" : "ok";
+    return [grp, `<div class="brow${tint ? " warnrow" : ""}" data-c="${esc(c)}">
+      <span class="namecell"><span class="nc"><span class="tag" style="--c:${colorOf(c)}">${esc(c)}</span><label class="bud-in"><span>${L("planWord")}</span>${plan}<span>PM</span></label></span></span>
       <div class="bmain">${main}</div>
       <span class="xw">${closed ? "" : `<button class="x" data-rm data-key="rm:${esc(c)}" aria-label="${esc(L("removeCat", c))}">×</button>`}</span>
-    </div>`;
-  }).join("");
-  const legend = list && monthCats().some(c => typeof cfg.budgets[c] === "number")
-    ? `<div class="blegend"><span><i class="u"></i>${L("kUsed")}</span>${phase === "now" ? `<span><i class="p"></i>${L("kPace")}</span>` : ""}<span><i class="m"></i>${L("kPlan")}</span></div>` : "";
+    </div>`];
+  });
+  const showHd = new Set(items.map(x => x[0])).size > 1;   // headings only when there is more than one group
+  const list = [["attn", "gAttn"], ["ok", "gOk"], ["none", "gNone"]].map(([k, key]) => { const a = items.filter(x => x[0] === k); return a.length ? (showHd ? `<div class="bgh">${L(key, a.length)}</div>` : "") + a.map(x => x[1]).join("") : ""; }).join("");
   const avail = S.master.filter(x => !cfg.cats.includes(x.name));
   const prev = Object.keys(S.months).filter(m => m < M && S.months[m].cats.length).sort().pop();
   const needAll = monthCats().filter(c => typeof cfg.budgets[c] === "number").reduce((s, c) => s + Math.max(0, cfg.budgets[c] * hpm - sumMin(rows.filter(e => e.category === c)) / 60), 0);
   const capH = (phase === "future" ? wd.totalMin : wd.remainingMin) / 60;
   const summary = phase !== "past" && monthCats().some(c => typeof cfg.budgets[c] === "number")
     ? `<div class="bsum${needAll > capH ? " over" : ""}" title="${esc(L("oSummary", phase === "future" ? fmt(wd.total) : wdLeft, fmt(capH), fmt(needAll), needAll > capH))}">${L("sSummary", fmt(needAll), fmt(capH), phase === "future" ? fmt(wd.total) : wdLeft)}</div>` : "";
+  const budCats = monthCats().filter(c => typeof cfg.budgets[c] === "number"), hrsOf = c => sumMin(rows.filter(e => e.category === c)) / 60;
+  const stats = budCats.length ? `<div class="bstats"><div><span>${L("sPlanned")}</span><b>${fmt(r2(budCats.reduce((t, c) => t + cfg.budgets[c] * hpm, 0)))}h</b></div><div><span>${L("sUsed")}</span><b>${fmt(r2(budCats.reduce((t, c) => t + hrsOf(c), 0)))}h</b></div><div><span>${L("sNoBud")}</span><b>${fmt(r2(monthCats().filter(c => !budCats.includes(c)).reduce((t, c) => t + hrsOf(c), 0)))}h</b></div></div>` : "";
   const open = earliestOpen().slice(0,7);
   if (closed){
-    $("#budList").innerHTML = (list ? list + legend : `<div class="empty" style="border:0">${L("noCatsUsed", monthName(M))}</div>`) +
+    $("#budList").innerHTML = stats + (list ? list : `<div class="empty" style="border:0">${L("noCatsUsed", monthName(M))}</div>`) +
       `<div class="addrow closedrow"><span>${esc(L("closedChanges", monthName(M), fmtDay(closesOn(M))))}</span><button class="btn quiet" data-goto="${open}">${esc(L("goTo", monthName(open)))}</button></div>`;
   } else
-  $("#budList").innerHTML = summary + (list ? list + legend : `<div class="empty" style="border:0">${L("noCatsIn", monthName(M))}${prev?`<br><button class="btn" data-copy="${prev}">${L("copyFrom", monthName(prev))}</button>`:""}</div>`) +
+  $("#budList").innerHTML = stats + summary + (list ? list : `<div class="empty" style="border:0">${L("noCatsIn", monthName(M))}${prev?`<br><button class="btn" data-copy="${prev}">${L("copyFrom", monthName(prev))}</button>`:""}</div>`) +
     `<form class="addrow" id="addToMonth">
       ${avail.length ? `<select name="pick" aria-label="${L("catToAdd")}" data-key="pick">${avail.map(x => `<option>${esc(x.name)}</option>`).join("")}</select><button class="btn quiet" type="submit">${L("addToMonth")}</button>`
                      : `<span style="color:var(--muted)">${S.master.length ? L("allIn") : L("createUnder")}</span>`}
