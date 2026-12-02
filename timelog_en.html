@@ -339,8 +339,6 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .composer{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin-top:6px;position:sticky;bottom:12px;z-index:5;box-shadow:0 -6px 24px -10px color-mix(in srgb,var(--ink) 30%,transparent)}
 .composer .what{width:100%;border:0;border-radius:0;padding:2px 0 10px;font-size:21px;font-weight:600;background:transparent;border-bottom:1px solid var(--line)}
 .composer .what:focus{outline:none;border-bottom-color:var(--accent)}
-.sodwrap{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);cursor:pointer}
-.sodwrap[hidden]{display:none}
 .sodbtn{margin-left:10px;border:0;background:none;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:4px}
 .sodbtn:hover{background:var(--soft);color:var(--ink)}
 .sodbtn.on{color:var(--accent);font-weight:700}
@@ -597,7 +595,6 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
         <label><span data-i18n="date">Date</span> <input type="date" name="date" required title="Past months close after the 7th of the next month." data-i18n-title="dateTitle"></label>
         <label><span data-i18n="from">From</span> <input class="tm" name="start" placeholder="--:--" inputmode="numeric" title="Type 930 or 9:30. ↑/↓ moves 5 minutes." data-i18n-title="fromTitle"><button type="button" class="nowlink" id="nowBtn" title="Set date to today and From to the current time" data-i18n="now" data-i18n-title="nowTitle">Now</button></label>
         <label><span data-i18n="until">Until</span> <input class="tm" name="end" placeholder="auto" inputmode="numeric" title="Optional. Empty = ends when the next entry starts." data-i18n-ph="auto" data-i18n-title="untilTitle"></label>
-        <label class="sodwrap" hidden title="Use this entry's start time as the start of your day instead of the usual workday start" data-i18n-title="sodTitle"><input type="checkbox" name="sod"> <span data-i18n="sodChk">Start of day</span></label>
         <select class="tag" name="category" aria-label="Category"></select>
         <input name="jira" placeholder="Ticket #" size="11" aria-label="Ticket #" data-i18n-ph="jiraPh">
         <span class="grow"></span>
@@ -850,7 +847,7 @@ const I18N = {
   budgetLead: "Categories used this month and their budgets.", allCats: "All categories",
   allCatsHint: "Master list. Renaming here updates every month. Break is built in and always available.",
   newCat: "New category", newCatName: "New category name", add: "Add", settings: "Settings", settingsHint: "Used for budget math and open-ended entries.",
-  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", holMark: "H", editPastOpt: "Allow editing previous months", tEditPastOn: "Previous months can now be edited.", tEditPastOff: "Previous months are read-only again after the 7th.", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodChk: "Day starts here", sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
+  hpm: "Hours per person-month", thr: "Warn if under budget by (PM)", dayStart: "Workday starts at", dayEnd: "Workday ends at", breakMin: "Break (minutes)", holMark: "H", editPastOpt: "Allow editing previous months", tEditPastOn: "Previous months can now be edited.", tEditPastOff: "Previous months are read-only again after the 7th.", tdOpenN: n => `${n} open`, notifyOpt: "Desktop notifications (break reminder and clock-out)", notifyOut: t => `It's ${t}. Time to go home!`, notifyOnMsg: "Notifications are on.", tNotifyDenied: "Notifications are blocked in your browser. Allow them for this page, then try again.", tNotifyNo: "This browser does not support notifications.", tlFill: "Fill in", trimBtn: "Trim to next start", tTrimmed: n => `Trimmed ${n} ${n > 1 ? "entries" : "entry"} so they no longer overlap`, keyDay: "day", keyWeek: "week", keyToday: "today", keyNew: "new entry", keyBreak: "break", keySearch: "search", tOnBreak: "You are already on a break.", tBreakStarted: t => `Break started at ${t}`, sodTitle: "Use this entry's start time as the start of your day instead of the usual workday start. The timeline, the next From and the reminders count from here.", sodOff: t => `Set day start to ${t}`, sodOn: t => `Day start: ${t} · Clear`, hlTitle: "Highlight on the timeline", contTitle: "Continue from now", tContinued: (n, t) => `Continuing ${n ? n + " " : ""}from ${t}`, lunchAt: "Break reminder at", tLunchRange: "The break reminder must be after the workday starts and before it ends.", tWorkdayOrder: "The workday must end after it starts.", tBreak: "Break must be 0 or more, and shorter than the workday.", reqJira: "Ticket #", reqJiraTitle: "Entries in this category need a ticket #",
   dayTitle: "Hours by day", dayLead: "Use this to reconcile with your timesheet.", taskTitle: "Hours by ticket", taskLead: "Check these against your ticket system.",
   jiraHint: "Check these against your ticket system.",
   prevWeek: "Previous week", nextWeek: "Next week", today: "Today",
@@ -1301,7 +1298,7 @@ function renderLog(){
   renderKeyBar();
   if (!D || D.slice(0,7) !== M) D = pickDay(M);
   if (D !== lastD){ lastD = D; if (!isClosed(M)){ form.date.value = D; setStart(D); } }   // the add form follows the selected day
-  renderWeek(); renderRail(); syncSod();
+  renderWeek(); renderRail();
   const rows = monthRows(), cats = monthCats();
   const cnt = (n, one, many) => `${n} ${n>1?many:one}`;
   const miss = rows.filter(e => needsJira(e.category) && !e.jira).length;
@@ -1864,7 +1861,7 @@ document.addEventListener("click", ev => {
   form.date.value = today(); form.dataset.autoStart = "";
   form.start.value = start; form.start.dataset.prev = start;
   form.end.value = toMin(end) > toMin(start) ? end : ""; form.end.dataset.prev = form.end.value;
-  syncSod(); form.task.focus();
+  form.task.focus();
 });
 document.addEventListener("click", ev => {
   const b = ev.target.closest?.("button[data-day], [data-week]");
@@ -1884,14 +1881,6 @@ function startBreak(){
 }
 /* composer */
 const form = $("#addForm");
-/* the "day starts here" checkbox only makes sense on an empty day, and when From differs from the usual workday start */
-function syncSod(){
-  const w = form.querySelector(".sodwrap"), has = S.entries.some(e => e.date === form.date.value), st = normTime(form.start.value) || normTime(form.start.placeholder);
-  w.hidden = has || !st || toMin(st) === workStart();
-  if (w.hidden) w.querySelector("input").checked = false;
-}
-form.date.addEventListener("change", syncSod);
-form.start.addEventListener("input", syncSod); form.start.addEventListener("change", syncSod);
 /* From default: 10:00 on an empty day, else the end of the time logged without gaps from 10:00 (blank if the last entry is open-ended).
    Only replaces a value that is empty or that was filled in automatically, never one the person typed. */
 /* the day's real start: an entry flagged "start of day" (a late or early start); otherwise the day is assumed to start at the workday start */
@@ -1916,7 +1905,6 @@ const defaultStart = d => {
 function setStart(d, force){
   form.start.placeholder = defaultStart(d) || "--:--";
   if (force){ form.start.value = ""; form.start.dataset.prev = ""; }
-  syncSod();
 }
 form.addEventListener("change", ev => { if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
 $("#nowBtn").onclick = () => { form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; form.task.focus(); };
@@ -1931,14 +1919,14 @@ form.onsubmit = ev => {
     toast(L("tClosedAdd", monthName(m), fmtDay(closesOn(m)), monthName(earliestOpen().slice(0,7)))); return;
   }
   if (end === null){ toast(L("tBadEnd")); return; }
-  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim(), sod: !!form.elements.sod.checked && toMin(start) !== workStart() && !S.entries.some(x => x.date === form.date.value) };
+  const e = { id:uid(), date:form.date.value, start, end, task:form.task.value.trim(), category:form.category.value, jira:form.jira.value.trim(), sod: false };
   // an earlier entry whose manual end equals this start no longer needs it: it now ends automatically when this one starts
   S.entries.forEach(x => { if (x.date === e.date && x.end && x.end === e.start && toMin(x.start) < toMin(e.start)) x.end = ""; });
   S.entries.push(e);
   const m = e.date.slice(0,7);
   if (e.category && !isBuiltin(e.category) && !monthCfg(m).cats.includes(e.category)) monthCfg(m).cats.push(e.category);
   save(); M = m; D = e.date;
-  form.task.value = ""; form.jira.value = ""; form.end.value = ""; form.elements.sod.checked = false; setStart(e.date, true);
+  form.task.value = ""; form.jira.value = ""; form.end.value = ""; setStart(e.date, true);
   render(); toEnd(); toast(L("tAdded", e.start, e.task)); form.task.focus();
 };
 

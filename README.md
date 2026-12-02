@@ -44,7 +44,7 @@ Your daily page. Add entries on the left, see the day card, notes and to-do list
 - **Leave:** add a full day, a morning or an afternoon off in one click. The length comes from your workday settings.
 
 **Starting later or earlier than usual**
-If your first entry of the day does not start at your usual workday start, tick **Day starts here** when adding it, or use the button in the day header (**Set day start to 11:00**, which becomes **Day start: 11:00 · Clear** once set). The day card, gap check, clock-out time and break reminder then shift to match. Only one entry per day can carry this. A day with leave is not shifted.
+If your first entry of the day does not start at your usual workday start, use the button in the day header after adding the entry (**Set day start to 11:00**, which becomes **Day start: 11:00 · Clear** once set). The day card, gap check, clock-out time and break reminder then shift to match. Only one entry per day can carry this. A day with leave is not shifted.
 
 **Navigating**
 - Use the week strip to pick a day, or the month switcher on the Budget and By month tabs.
