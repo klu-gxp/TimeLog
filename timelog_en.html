@@ -94,6 +94,8 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .wtoday{display:flex;justify-content:center}
 .todaybtn{min-height:36px;padding:4px 18px}
 .todaybtn:disabled{opacity:.45;cursor:default}
+.wcap{font-family:var(--display);font-weight:500;font-size:15px;letter-spacing:.02em;color:var(--muted);margin:0 0 -2px 2px}
+.wcap b{color:var(--ink);font-weight:600}
 .wnav{flex:0 0 34px;border:1px solid var(--line);background:var(--sheet);border-radius:6px;color:var(--muted);cursor:pointer;font-size:16px}
 .wnav:hover{color:var(--ink);border-color:var(--muted)}
 .wdays{flex:1;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;min-width:0}
@@ -1042,6 +1044,15 @@ function catSelect(sel, attrs){
 const timeIn = (val, attrs) => `<input class="tm" value="${val}" inputmode="numeric" data-prev="${val}" ${attrs}>`;
 
 /* log */
+/* The line above the week strip says which month (and year) the week is in; the day heading has no month of its own. */
+function weekCaption(days){
+  const a = dObj(days[0]), b = dObj(days[days.length - 1]), ya = a.getFullYear(), yb = b.getFullYear();
+  const mon = d => MONTHS[d.getMonth()].slice(0, 3);
+  const md = d => `${mon(d)} ${d.getDate()}`;
+  if (ya !== yb) return `<b>${`${md(a)}, ${ya}`} – ${`${md(b)}, ${yb}`}</b>`;
+  const yr = String(ya);
+  return a.getMonth() === b.getMonth() ? `<b>${MONTHS[a.getMonth()]}</b> · ${yr}` : `<b>${md(a)} – ${md(b)}</b> · ${yr}`;
+}
 function renderWeek(){
   const sun = addDays(D, -dObj(D).getDay());                                   // weeks start on Sunday
   const days = [0,1,2,3,4,5,6].map(i => addDays(sun, i))
@@ -1058,7 +1069,7 @@ function renderWeek(){
       <span class="wbar">${bar}</span></button>`;
   }).join("");
   const onToday = D === today();
-  $("#week").innerHTML = `<div class="wrow"><button class="wnav" data-week="-7" aria-label="${L("prevWeek")}">‹</button><div class="wdays" style="--n:${days.length}">${chips}</div><button class="wnav" data-week="7" aria-label="${L("nextWeek")}">›</button></div>
+  $("#week").innerHTML = `<div class="wcap">${weekCaption(days)}</div><div class="wrow"><button class="wnav" data-week="-7" aria-label="${L("prevWeek")}">‹</button><div class="wdays" style="--n:${days.length}">${chips}</div><button class="wnav" data-week="7" aria-label="${L("nextWeek")}">›</button></div>
     <div class="wtoday"><button class="btn quiet todaybtn" data-day="${today()}" data-key="today" ${onToday ? "disabled" : ""}>${L("today")}</button>
       ${isClosed(M) || isRestDay(D) ? "" : `<details class="leave"><summary class="btn quiet" data-key="leave">${LEAVE}</summary><div class="leavemenu" role="group" aria-label="${L("leaveAria", fmtDay(D))}">
         <button class="btn quiet" data-leave="full">${L("full")} <small>${fmt(dayH())}h</small></button><button class="btn quiet" data-leave="am">${L("am")} <small>${fmt(dayH() / 2)}h</small></button><button class="btn quiet" data-leave="pm">${L("pm")} <small>${fmt(dayH() / 2)}h</small></button></div></details>`}</div>`;
