@@ -1300,8 +1300,10 @@ function dayOffLabel(d){
 // keep the week strip current while the app is open (only those, so typing isn't interrupted)
 setInterval(() => {
   renderPgBar();
+  if (form.date.value === today()) setStart(form.date.value);
   if (view !== "log" || D !== today()) return;
   renderWeek();
+  dayRows(D).filter(e => e._live).forEach(e => { const b = document.querySelector(`#days .entry[data-id="${e.id}"] button.auto`); if (b) b.textContent = minToT(e._end); });
   const on = new Set(dayRows(D).filter(e => e._now).map(e => e.id));
   document.querySelectorAll("#days .entry").forEach(r => r.classList.toggle("active", on.has(r.dataset.id)));
 }, 60000);
@@ -1660,7 +1662,7 @@ function renderWall(on, mins, ot){
   if (!on) return;
   const p = Math.min(1, Math.max(0, mins / 90)), word = ot ? "残業" : "退勤";
   const n = Math.min(STAMPS.length, Math.max(0, Math.floor(mins)));   // one stamp per minute past clock-out
-  w.innerHTML = `<div class="big" style="opacity:${(0.06 + 0.25 * p).toFixed(2)}"><span>${word[0]}</span><span>${word[1]}</span></div>`
+  w.innerHTML = tileHTML(word, 0.06 + 0.2 * p)
     + `<div style="position:absolute;inset:0;opacity:.75">${STAMPS.slice(0, n).map(t => `<span class="stamp" style="left:${t.x}%;top:${t.y}%;font-size:${t.f}vmin;transform:translate(-50%,-50%) rotate(${t.a}deg)">${word}</span>`).join("")}</div>`;
   b.textContent = ot ? L("otUndo") : L("otBtn");
 }
@@ -1965,10 +1967,10 @@ const defaultStart = d => {
 };
 /* the suggested From is a placeholder, not a value: type over it freely, or leave it empty to use it when you press Add */
 function setStart(d, force){
-  form.start.placeholder = defaultStart(d) || "--:--";
+  form.start.placeholder = (d === today() ? nowTime() : defaultStart(d)) || "--:--";   // today: the current time (rounded)
   if (force){ form.start.value = ""; form.start.dataset.prev = ""; }
 }
-form.addEventListener("change", ev => { if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
+form.addEventListener("change", ev => { if (ev.target.name === "date" && form.date.value) setStart(form.date.value); if (ev.target.name === "category"){ if (ev.isTrusted) form.dataset.catTouched = "1"; ev.target.style.setProperty("--c", colorOf(ev.target.value)); ev.target.classList.toggle("none", !ev.target.value); } });
 $("#nowBtn").onclick = () => { form.date.value = today(); form.start.value = nowTime(); form.start.dataset.prev = form.start.value; form.task.focus(); };
 form.onsubmit = ev => {
   ev.preventDefault();
