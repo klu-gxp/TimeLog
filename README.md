@@ -59,7 +59,7 @@ If your first entry of the day does not start at your usual workday start, tick 
 - The entry being worked on right now (today, and the time span includes now) is tinted and outlined. While one is running, the browser tab title shows how long it has been going, for example `● 1:23 Unit testing`.
 
 **Side column**
-The day card, a countdown to your next day off (holiday or Leave), notes for the day, and a to-do list with deadlines. The to-do list starts folded, showing how many items are open or overdue. Click its header to open it. It remembers whether you left it open. Month totals and budgets are on the By month and Budget tabs.
+The day card, notes for the day, a countdown to your next day off (holiday or Leave), and a to-do list with deadlines. The to-do list starts folded, showing how many items are open or overdue. Click its header to open it. It remembers whether you left it open. Month totals and budgets are on the By month and Budget tabs.
 
 **Problems the Log tab warns about**
 - **Gaps:** when the day card says "Nothing logged since 14:10", press **Fill in** to set the add form to From 14:10 and Until now (rounded to 5 minutes).

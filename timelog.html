@@ -156,7 +156,7 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .countdown .cdsub{font-size:13px;opacity:.9}
 .countdown .cdrun{align-self:flex-start;margin-top:8px;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--sheet));color:var(--accent);font-weight:700;font-size:13px}
 .countdown .cdl,.countdown .cdsub{color:var(--muted);opacity:1}
-.countdown{background:color-mix(in srgb,var(--accent) 5%,var(--sheet));border-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+.countdown{background:var(--sheet);border-color:var(--line)}
 .countdown .cdl b{color:var(--ink);font-weight:600}
 .countdown .cdcols{display:flex;margin-top:10px}
 .countdown .cdcol{flex:1;display:flex;flex-direction:column;gap:2px;padding-right:14px}
@@ -1373,7 +1373,7 @@ function renderRail(){
     </section>`;
   // The day card fits the day: hours on a workday; a plain label on days you aren't expected to work.
   $("#rail").innerHTML = dayCardHTML() + `
-    ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + countdown + notesCard() + todoCard(); applyHL();   // countdown, the day's notes, then the to-do list at the very bottom
+    ${none ? `<button class="railwarn" data-day="${firstNone.date}" title="${L("noneWarnTitle")}">${L("noneWarn", fmt(none))}</button>` : ""}` + notesCard() + countdown + todoCard(); applyHL();   // the day's notes, countdown, then the to-do list at the very bottom
 }
 
 function renderKeyBar(){
