@@ -25,6 +25,8 @@ That is all you need. The rest of this file explains each feature.
 
 Everything is saved in your browser's local storage. It stays on this device and in this browser, and **clearing site data deletes it**.
 
+The **Data** menu in the top bar holds three actions:
+
 - **Back up** downloads all months as a JSON file (`timelog-backup-DATE.json`). Do this regularly. The app reminds you on Fridays.
 - **Restore** loads a backup, which is how you move to another browser or device.
 - **CSV** exports the current month as `time_log_YYYY-MM.csv`, which opens in Excel. It has exact minutes and hours to four decimals.
