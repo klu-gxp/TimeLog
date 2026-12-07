@@ -1980,7 +1980,7 @@ function go(v){
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x.dataset.v === v));
   document.querySelectorAll(".view").forEach(s => s.hidden = s.id !== "v-" + v);
   render();
-  if (v === "log") toEnd(); else window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 
 /* time fields: normalize on change (capture phase), arrows step 5 min */
@@ -2566,7 +2566,7 @@ load();   // always opens on the current month
 form.date.value = today();
 form.start.dataset.prev = ""; form.end.dataset.prev = "";
 render();
-requestAnimationFrame(toEnd);
+history.scrollRestoration = "manual";   // open at the top; the composer stays pinned to the bottom
 </script>
 </body>
 </html>
