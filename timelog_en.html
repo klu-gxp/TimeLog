@@ -189,6 +189,11 @@ input.tm.bad,input[type=date].bad{border-color:var(--bad)}
 .lucky-star{position:absolute;z-index:30;pointer-events:none;color:var(--accent);font-size:15px;line-height:1;animation:luckystar 1.1s ease-out forwards}
 @keyframes luckystar{0%{transform:translate(0,0) scale(0) rotate(0);opacity:1}40%{transform:translate(var(--x),var(--y)) scale(1.3) rotate(90deg);opacity:1}100%{transform:translate(calc(var(--x)*1.3),calc(var(--y)*1.3)) scale(0) rotate(180deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lucky-star{display:none}}
+.cfx{position:fixed;inset:0;pointer-events:none;z-index:40}
+.cfx-a{position:absolute;color:var(--accent);line-height:1}
+.cfx-clip{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.cfx-clip span{position:absolute;top:0;bottom:0;left:0;width:0;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.entry.cfx-src{outline:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:-2px}
 
 .notes-card textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:84px;font:inherit;line-height:1.45;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--ink)}
 .notes-card textarea[readonly]{background:var(--soft);color:var(--muted)}
@@ -705,7 +710,7 @@ th.nocol .tag.none{--c:var(--bad)!important;color:var(--bad);font-style:normal;f
     <label class="setting"><span data-i18n="otLimitOpt">Monthly overtime limit (hours, 0 = off)</span> <input type="number" id="otLimit" min="0" step="0.5"></label>
     <label class="setting"><span data-i18n="editPastOpt">Allow editing previous months</span> <input type="checkbox" id="editPast"></label>
     <label class="setting"><span data-i18n="notifyOpt">Desktop notifications (break reminder and clock-out)</span> <input type="checkbox" id="notifyOn"></label>
-    <label class="setting"><span data-i18n="surpriseOpt">Surprises (a rare ★ when you add an entry)</span> <input type="checkbox" id="surprisesOn"></label>
+    <label class="setting"><span data-i18n="surpriseOpt">Surprises (a rare ★ when you add an entry, ▶ arrows when you continue one)</span> <input type="checkbox" id="surprisesOn"></label>
   </div>
 </dialog>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -966,7 +971,7 @@ const I18N = {
   tRestored: n => `Restored ${n} entries`, tRestoreFail: m => "Couldn't restore: " + m
  }
 };
-I18N.en.surpriseOpt = "Surprises (a rare ★ when you add an entry)";
+I18N.en.surpriseOpt = "Surprises (a rare ★ when you add an entry, ▶ arrows when you continue one)";
 I18N.en.otLimitOpt = "Monthly overtime limit (hours, 0 = off)";
 I18N.en.tOtLimit = "The overtime limit must be 0 or more.";
 I18N.en.otStripLbl = "Overtime this month";
@@ -2158,8 +2163,52 @@ $("#days").addEventListener("click", ev => {
   const t = today(), ne = { id: uid(), date: t, start: nowTime(), end: "", task: e.task, category: e.category, jira: e.jira };
   if (ne.category && !isBuiltin(ne.category) && !monthCfg().cats.includes(ne.category)) monthCfg().cats.push(ne.category);
   S.entries.push(ne); D = t; save(); render();
-  toast(L("tContinued", ne.task || ne.category || "", ne.start));
+  const row = document.querySelector(`.entry[data-id="${CSS.escape(ne.id)}"]`); if (row) row.scrollIntoView({ block: "nearest" });
+  toast(L("tContinued", ne.task || ne.category || "", ne.start)); continueFx(e.id, ne);
 });
+/* Continue effect (with Surprises on, never on days off): a ▶ hops from the button you pressed (when that entry is still on screen)
+   to the new entry, sweeps across it and pops into a fan of arrows; the row kicks and its running end time pulses */
+function continueFx(srcId, ne){
+  if (S.settings.surprises === false || isWeekend(ne.date) || holidayName(ne.date) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const row = document.querySelector(`.entry[data-id="${CSS.escape(ne.id)}"]`); if (!row) return;
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  const layer = document.body.appendChild(document.createElement("div")); layer.className = "cfx";
+  const arrow = (x, y, size) => { const a = layer.appendChild(document.createElement("span")); a.className = "cfx-a"; a.textContent = "▶"; a.style.cssText = `left:${x}px;top:${y}px;font-size:${size}px`; return a; };
+  const r = row.getBoundingClientRect(), y = r.top + r.height / 2, x0 = r.left + 4, x1 = r.right - 30, D = 650, EASE = "cubic-bezier(.5,0,.3,1)";
+  const pop = () => {
+    for (let i = 0; i < 7; i++){
+      const deg = -60 + i * 20 + (Math.random() * 10 - 5), ang = deg * Math.PI / 180, d = 34 + Math.random() * 16, spin = Math.random() < .5 ? -180 : 180;
+      const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+      arrow(x1, y, 9 + Math.random() * 5).animate([
+        { transform: `translate(0,-50%) rotate(${deg}deg) scale(.4)`, opacity: 1 },
+        { transform: `translate(${dx}px,calc(-50% + ${dy}px)) rotate(${deg + spin / 2}deg) scale(1.1)`, opacity: 1, offset: .5 },
+        { transform: `translate(${dx * 1.35}px,calc(-50% + ${dy * 1.35 + 6}px)) rotate(${deg + spin}deg) scale(0)`, opacity: 0 }
+      ], { duration: 780, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+    }
+    row.animate([{ transform: "translateX(0)" }, { transform: "translateX(4px)", offset: .25 }, { transform: "translateX(-1px)", offset: .6 }, { transform: "translateX(0)" }], { duration: 380, easing: "ease-out" });
+    const end = row.querySelector(".times .auto");
+    if (end) end.animate([{ transform: "scale(1)" }, { color: accent, transform: "scale(1.2)", offset: .3 }, { color: accent, transform: "scale(1)", offset: .8 }, { transform: "scale(1)" }], { duration: 900, easing: "ease-out" });
+    setTimeout(() => layer.remove(), 900);
+  };
+  const sweep = () => {
+    const clip = row.appendChild(document.createElement("span")); clip.className = "cfx-clip";
+    const tint = clip.appendChild(document.createElement("span"));
+    tint.animate([{ width: "0%" }, { width: "100%" }], { duration: D, easing: EASE, fill: "forwards" }).onfinish = () =>
+      tint.animate([{ left: "0%", width: "100%" }, { left: "100%", width: "0%" }], { duration: 500, delay: 250, easing: "ease-in", fill: "forwards" }).onfinish = () => clip.remove();
+    const a = arrow(x0, y, 14);
+    a.animate([{ transform: "translate(0,-50%)" }, { transform: `translate(${x1 - x0}px,-50%)` }], { duration: D, easing: EASE, fill: "forwards" }).onfinish = () => { a.remove(); pop(); };
+  };
+  const btn = document.querySelector(`.entry[data-id="${CSS.escape(srcId)}"] .cont`), b = btn && btn.getBoundingClientRect();
+  if (!b || !b.width || b.bottom < 0 || b.top > innerHeight){ sweep(); return; }
+  const src = btn.closest(".entry"); src.classList.add("cfx-src"); setTimeout(() => src.classList.remove("cfx-src"), 1300);
+  const sx = b.left + b.width / 2 - 7, sy = b.top + b.height / 2, mx = (sx + x0) / 2, my = Math.min(sy, y) - 28;
+  const hop = arrow(sx, sy, 14);
+  hop.animate([
+    { transform: "translate(0,-50%) rotate(0deg)" },
+    { transform: `translate(${mx - sx}px,calc(-50% + ${my - sy}px)) rotate(150deg)`, offset: .45 },
+    { transform: `translate(${x0 - sx}px,calc(-50% + ${y - sy}px)) rotate(360deg)` }
+  ], { duration: 620, easing: "cubic-bezier(.4,0,.3,1)", fill: "forwards" }).onfinish = () => { hop.remove(); sweep(); };
+}
 $("#days").addEventListener("click", ev => {
   const b = ev.target.closest("[data-sod]"); if (!b) return;
   const e = S.entries.find(x => x.id === b.dataset.sod); if (!e) return;

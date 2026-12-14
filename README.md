@@ -46,7 +46,7 @@ Add entries on the left; the day card, notes and to-do list are on the right.
 - **Side column:** notes, a countdown to your next day off, and a to-do list with deadlines (starts folded).
 - **Warnings:** **Gaps** (press **Fill in** to prefill the form), **Overlaps** (**Trim to next start**), and **Missing ticket #** (red, for categories that require one).
 - **Totals** are added in minutes and rounded once, so ninety-six 5-minute entries make exactly 8h. A single row shows its own rounded hours, so rows can differ slightly from the total.
-- **Surprises:** a rare ★ burst when you add an entry (never on days off). Switch off in Settings.
+- **Surprises:** a rare ★ burst when you add an entry, and a ▶ that sweeps across the new entry and pops when you press **Continue** (it hops over from the entry you continued when that one is on screen). Never on days off. Switch off in Settings.
 
 ### Budget
 
